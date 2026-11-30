@@ -4,7 +4,6 @@
 import { h } from '#kit/ui.mjs';
 import { W, en, hooks, state, sideText, sideFull, ago, agoBrief, outletName, outletMark, topicName, readMark, isFollowing } from '../shell.mjs';
 import { titleOf } from '../lib/lines.mjs';
-import { foreign, trCache } from '../lib/tr.mjs';
 import { barOf, daysOf, outletsOf, sidesTaken, stateMedia, picturesOf, isLive } from '../lib/stories.mjs';
 import { sized } from '../lib/pics.mjs';
 
@@ -100,42 +99,12 @@ const tapStory = (story, onOpen, list) => e => {
   const clip = e.target.closest?.('.nw-thumb, .nw-card-pic, .nw-lead-pic') && story.clips?.find(c => c[1])?.[1];
   return clip ? hooks.play(story.id, clip, list) : onOpen(story, list);
 };
-// The headline as the reader sees it: a story in the other language by its
-// plain translation once it has come (lib/lines.mjs, lib/tr.mjs), else the
-// outlet's own.
-export const shownTitle = story => titleOf(story, en, foreign(story.title, en) ? trCache.get(story.title) : null);
-// The outlet's summary as the reader sees it: in their language where it's
-// been translated (lib/tr.mjs), else as the outlet wrote it.
-export const shownSum = story => {
-  const other = foreign(story.sum, en);
-  const v = other ? trCache.get(story.sum) : null;
-  return v ? { text: v, lang: en ? 'en' : 'zh-Hant' } : { text: story.sum || '', lang: story.region === 'intl' ? 'en' : 'zh-Hant', wait: other };
-};
-// An outlet's own words in the reader's language: its translation where
-// it's had (lib/tr.mjs), else as written, marked to be swapped when the
-// story's translations come (views/story.mjs asks).
-export function said(tag, attrs, src) {
-  const other = foreign(src, en);
-  const v = other ? trCache.get(src) : null;
-  if (v) return h(tag, { ...attrs, lang: en ? 'en' : 'zh-Hant', text: v });
-  const el = h(tag, attrs, [src]);
-  if (other) el.dataset.tr = src;
-  return el;
-}
-// A story's own words (its title, summary or a clip's title) in the
-// reader's language: the translation the phone has, else as written and
-// marked (`data-trid` its story) so the list's batch asks for it, lib/tr.mjs
-// askTitles, and swaps it in place. (A clip's title and a lead's summary
-// were marked for a story's sheet alone, so on 頭條 an English reader read
-// them in Chinese for good, 11-17.)
-export function ownWords(tag, attrs, src, story) {
-  const other = foreign(src, en);
-  const v = other ? trCache.get(src) : null;
-  if (v) return h(tag, { ...attrs, lang: en ? 'en' : 'zh-Hant', text: v });
-  const el = h(tag, { ...attrs, lang: attrs.lang || (story?.region === 'intl' ? 'en' : 'zh-Hant'), text: src });
-  if (other && story?.id) Object.assign(el.dataset, { tr: src, trid: story.id });
-  return el;
-}
+// The headline, summary and an outlet's words as the outlet wrote them (Jay
+// 11-29: translation gone, too unreliable and too thin).
+export const shownTitle = story => titleOf(story);
+export const shownSum = story => ({ text: story.sum || '', lang: story.region === 'intl' ? 'en' : 'zh-Hant' });
+export const said = (tag, attrs, src) => h(tag, attrs, [src]);
+export const ownWords = (tag, attrs, src, story) => h(tag, { ...attrs, lang: attrs.lang || (story?.region === 'intl' ? 'en' : 'zh-Hant'), text: src });
 export const titleSpan = (story, cls, tag = 'span') => ownWords(tag, { class: cls }, story.title, story);
 
 // 快訊: a breaking story's mark before its kicker (a red dot that pulses).

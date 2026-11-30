@@ -12,7 +12,6 @@ import * as kitUI from '#kit/ui.mjs';
 import { OUTLETS } from '#kit/news-outlets.mjs';
 import { state, hooks, W, outletName, outletMark, topicName, pastOld } from '../shell.mjs';
 import { findStories, findOutlets, marked, keepFind, wordsOf } from '../lib/search.mjs';
-import { trCache } from '../lib/tr.mjs';
 import { storyRow } from './parts.mjs';
 import { openStory } from './story.mjs';
 import { openOutlet } from './outlets.mjs';
@@ -76,7 +75,7 @@ function drawResults() {
     // (Failed, the search says it looked at the last days alone.)
     hooks.past()?.then?.(() => (query.trim() && drawResults(), (pastAsked = false)));
   }
-  const found = findStories([state.page, state.past], q, { outletName, topicName, cache, tr: t => trCache.get(t) });
+  const found = findStories([state.page, state.past], q, { outletName, topicName, cache });
   const outlets = findOutlets(OUTLETS, q);
   loose = Boolean(found[0]?.loose);
   const list = found.map(f => f.story);

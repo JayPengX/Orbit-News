@@ -59,9 +59,7 @@ export function renderVideo(box, region, stories, { chips, foot }) {
   );
 }
 
-// The story's one line: the outlet's own summary in the reader's language;
-// hidden while it waits for its translation (news.css), which the list's
-// batch asks for (it was never asked, so the line never came, 11-17).
+// The story's one line: the outlet's own summary.
 function lineOf(story) {
   return story.sum ? ownWords('span', { class: 'nw-v-line' }, story.sum, story) : null;
 }

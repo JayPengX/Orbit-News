@@ -31,7 +31,8 @@ const LEAGUE_RES = [
   ['nfl', new RegExp(`\\b(?:NFL|${NFL_TEAMS})\\b|美式足球|超級盃`)],
   ['nhl', new RegExp(`\\b(?:NHL|${NHL_TEAMS})\\b|冰球`)],
   ['ncaa', /\bNCAA\b|[Cc]ollege (?:football|basketball|sports)|College Football Playoff|\bCFP\b|Heisman|Big Ten|Big 12|Big East|\bSEC\b|\bACC\b|Pac-12|Mountain West|Sun Belt|Longhorns|Trojans|Crimson Tide|Buckeyes|Wolverines|Fighting Irish|Bulldogs|Hurricanes football|\b(?:LSU|USC|UCLA|Notre Dame|Ohio State|Penn State|Oregon|Alabama|Clemson|Texas A&M|Indiana|Michigan State|Iowa State|Kansas State|Oklahoma State|BYU|TCU|SMU)\b|[Hh]igh school|大學籃球|大學美式足球|\bUBA\b|\bHBL\b|高中/],
-  ['tpbl', /\bPLG\b|P\.? ?LEAGUE\+?|\bTPBL\b|台灣職籃|新北國王|富邦勇士|雲豹|夢想家|海神|特攻|獵鷹|攻城獅|領航猿|戰神|台啤永豐/],
+  ['tpbl', /\bTPBL\b|新北國王|雲豹|夢想家|海神|特攻|攻城獅|戰神|台啤永豐/],
+  ['plg', /\bPLG\b|P\.? ?LEAGUE\+?|富邦勇士|獵鷹|領航猿/],
   ['npb', /日職|日本職棒|\bNPB\b|讀賣巨人|阪神|軟銀|火腿|養樂多|羅德/],
   ['kbo', /韓職|韓國職棒|\bKBO\b/],
   ['laliga', /La Liga|西甲|Real Madrid|Barcelona|皇馬|皇家馬德里|巴薩|巴塞隆納|Atl[eé]tico/],
@@ -50,8 +51,8 @@ export const LEAGUE_NAMES = {
   mlb: ['MLB 美國職棒', 'MLB'], cpbl: ['中華職棒', 'CPBL'], nba: ['NBA', 'NBA'], epl: ['英超', 'Premier League'], bundesliga: ['德甲', 'Bundesliga'], seriea: ['義甲', 'Serie A'],
   ligue1: ['法甲', 'Ligue 1'], mls: ['美職足', 'MLS'], ucl: ['歐冠', 'Champions League'], uel: ['歐霸', 'Europa League'], uecl: ['歐協聯', 'Conference League'], facup: ['英足總盃', 'FA Cup'],
   scotland: ['蘇超', 'Scottish Premiership'], nationsleague: ['歐國聯', 'Nations League'], f1: ['F1 一級方程式', 'Formula 1'],
-  nfl: ['NFL', 'NFL'], nhl: ['NHL', 'NHL'], ncaa: ['大學與學生', 'College & school'], tpbl: ['台灣職籃', 'Taiwan basketball'],
-  npb: ['日職', 'NPB'], kbo: ['韓職', 'KBO'], laliga: ['西甲', 'La Liga'], national: ['國家隊與國際賽', 'National teams'],
+  nfl: ['NFL', 'NFL'], nhl: ['NHL', 'NHL'], ncaa: ['大學與學生', 'College & school'], tpbl: ['TPBL 台灣職業籃球大聯盟', 'TPBL'], plg: ['P. LEAGUE+', 'P. League+'],
+  npb: ['日職', 'NPB'], kbo: ['韓職', 'KBO'], laliga: ['西甲', 'LaLiga'], national: ['國家隊與國際賽', 'National teams'],
   tennis: ['網球', 'Tennis'], golf: ['高爾夫', 'Golf'], soccer: ['其他足球', 'Other football'], rugby: ['橄欖球', 'Rugby'], cricket: ['板球', 'Cricket'], fight: ['格鬥', 'Combat sports'], other: ['其他運動', 'Other sports']
 };
 export const LEAGUE_ORDER = LEAGUE_RES.map(([k]) => k).concat('other');
