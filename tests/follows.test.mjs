@@ -145,5 +145,5 @@ test('a party followed from the sheet is named the page’s way', async () => {
   const lists = readFileSync(new URL('../public/views/lists.mjs', import.meta.url), 'utf8');
   assert.match(shell, /export const wordName = w => \(en && Object\.values\(kitNews\.PARTY_WORDS \|\| \{\}\)\.find\(p => p\[0\] === w\)\?\.\[1\]\) \|\| w;/);
   assert.match(follows, /: wordName\(f\.id\)\);/);
-  assert.match(lists, /followFinds\(state\.log, state\.page, \{ outletName, topicName, wordName,/);
+  assert.match(lists, /followFinds\(state\.log, state\.page, \{ outletName, topicName, wordName \}/);
 });

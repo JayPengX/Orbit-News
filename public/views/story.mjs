@@ -14,7 +14,6 @@ import { followKey } from '../lib/reading.mjs';
 import { followPill, wordsKey } from './follows.mjs';
 import { sized } from '../lib/pics.mjs';
 import { bar, marks, clipCard, playMark, shownTitle, shownSum, said, storyList, followedFirst, followsOutlet, followMark, titleSpan } from './parts.mjs';
-import { askTr, trPaint, trWaiting } from '../lib/tr.mjs';
 import { itemOf } from '../lib/brief.mjs';
 
 // A YouTube clip in YouTube's own player (its privacy-enhanced address:
@@ -86,32 +85,11 @@ export function player(clip, { start = 0, onTime = null, onEnd = null, count = t
   return box;
 }
 
-// The sheet in the reader's language (lib/tr.mjs): what's drawn in the
-// other one asked for as it shows (a column's 再看 3 家 too), swapped in
-// when it comes; as written till then, or when none can be had.
+// A story's summary as its outlet wrote it.
 const sumSaid = story => {
   const t = shownSum(story);
-  return t.wait ? said('span', { lang: t.lang }, story.sum) : h('span', { lang: t.lang, text: t.text });
+  return h('span', { lang: t.lang, text: t.text });
 };
-function translateIn(body, story) {
-  const ask = () => {
-    const want = trWaiting(body);
-    if (want.length) askTr(story.id, want, en).then(n => n && trPaint(body, en));
-  };
-  ask();
-  // (One watcher a sheet: a column opened later asks for its own.)
-  if (body.__trWatch) return void (body.__trStory = story);
-  body.__trStory = story;
-  let t = 0;
-  body.__trWatch = new MutationObserver(() => {
-    clearTimeout(t);
-    t = setTimeout(() => {
-      const want = trWaiting(body);
-      if (want.length) askTr(body.__trStory.id, want, en).then(n => n && trPaint(body, en));
-    }, 250);
-  });
-  body.__trWatch.observe(body, { childList: true, subtree: true });
-}
 
 let shown = null;
 // A story's sheet. `clip`: a YouTube id to play at its head at once; `list`:
@@ -158,7 +136,6 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
     // (Read: its row quieter once the sheet closes; big news since, 新進展.)
     hooks.opened(s);
     body.replaceChildren(...storyParts(s, opts));
-    translateIn(body, s);
     sh.el.setAttribute('aria-label', shownTitle(s).text);
     foot?.paint(i);
   };

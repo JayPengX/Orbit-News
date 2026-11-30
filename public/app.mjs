@@ -18,7 +18,6 @@ import { passSync } from '#kit/pass-sync.mjs';
 import { orbitSession, tabBar, topActions, installGate, watchUpdates, keepOffline, storedAccount, cachedPayload, packJson } from '#kit/orbit.mjs';
 import { state, hooks, lang, en, W, today, pastOld } from './shell.mjs';
 import { cleanPage, hasStories } from './lib/stories.mjs';
-import { watchTitles } from './lib/tr.mjs';
 import { decodeLog, encodeLog, mergeLogs, trimLog, addRead, markRead, markDeep, setFollow } from './lib/reading.mjs';
 import { renderTop, renderRegion, keptLists } from './views/lists.mjs';
 import { renderOutlets } from './views/outlets.mjs';
@@ -287,8 +286,6 @@ watchUpdates({ current: VERSION, key: 'orbitNews', cachePrefix: 'orbit-news-' })
 topActions(q, { refresh: pulled });
 
 async function boot() {
-  // (One language, lib/tr.mjs: the titles drawn in the other one asked for as they show.)
-  watchTitles(document.body, en);
   const starting = q.start();
   // The stories this phone kept, drawn at once; the fresh ones as they come.
   const kept = await orbitKit.peekPack?.(PAGE).catch(() => null);
