@@ -26,7 +26,7 @@ test('a page as read: broken stories and unknown outlets left out, each story kn
   assert.deepEqual(page.tw.map(s => s.id), ['a', 'b']);
   assert.equal(page.tw[0].items.length, 4);
   assert.equal(storyById(page, 'c').region, 'intl');
-  assert.deepEqual(cleanPage(null), { built: 0, tw: [], intl: [] });
+  assert.deepEqual(cleanPage(null), { built: 0, tw: [], intl: [], same: {} });
 });
 
 test('a front with no stories (an empty answer, an error, a changed shape) is a failed read, never drawn over the kept one', () => {
@@ -209,4 +209,35 @@ test('one saga once on an English phone too: a world story is matched by Taiwan�
   // Its translation, once come, first; a Taiwan story has none.
   assert.equal(worldZh(w1, t => (t === w1.title ? '黃仁勳將卸任輝達執行長' : undefined)), '黃仁勳將卸任輝達執行長');
   assert.equal(worldZh(t1, none), '');
+});
+
+// Jay 12-08: "same thing should only have one place": a Taiwan story and the world story of its event
+// (the builder's `same`, each the other's) are one story, the world's outlets in it.
+test('a Taiwan story and its world story of one event are one: the world’s outlets, clips and pictures in it, the world’s id opening it', () => {
+  const tw = story('t', 'tw', { g: 1, c: 0, b: 1 }, [['ltn', '中國海警發射水砲', 'https://ltn.com.tw/9', T - H], ['udn', '海警射水砲', 'https://udn.com/9', T - H]], { same: 'w', world: 'w', clips: [['pts', 'AbCdEfGhIjK', 'https://pts.org.tw/9']] });
+  const other = story('u', 'tw', { g: 1, c: 0, b: 0 }, [['ltn', '菲律賓抗議', 'https://ltn.com.tw/8', T]], { world: 'w' });
+  const w = story('w', 'intl', { l: 1, c: 0, r: 1 }, [['nyt', 'Water cannon', 'https://nyt.com/9', T], ['fox', 'Water cannon', 'https://fox.com/9', T]], {
+    same: 't',
+    live: 4,
+    img: 'https://static01.nyt.com/9.jpg',
+    imgBy: 'nyt',
+    clips: [['cbs', '', 'https://cbsnews.com/video/9', 'Clip', ''], ['pts', 'AbCdEfGhIjK', 'https://pts.org.tw/9']]
+  });
+  const lone = story('x', 'intl', { l: 1, c: 0, r: 0 }, [['nyt', 'Other', 'https://nyt.com/7', T]], { same: 'nobody' });
+  const page = cleanPage({ built: T, tw: [tw, other], intl: [w, lone] });
+  assert.deepEqual(page.intl.map(s => s.id), ['x'], 'the world story gone from the world’s list; one whose Taiwan story isn’t there stays');
+  const one = storyById(page, 'w');
+  assert.equal(one, page.tw[0], 'the world story’s id opens the Taiwan one');
+  assert.equal(one.intl.n, 2);
+  assert.deepEqual(one.intl.items.map(it => it[0]), ['nyt', 'fox']);
+  assert.deepEqual(one.intl.pool, { l: 1, r: 1 });
+  assert.deepEqual(one.clips.map(c => c[2]), ['https://pts.org.tw/9', 'https://cbsnews.com/video/9'], 'each clip once');
+  assert.deepEqual(picturesOf(one).map(p => p[0]), ['https://static01.nyt.com/9.jpg']);
+  assert.equal(one.live, 4, 'breaking when the world’s is');
+  // (Another part of the run stays its own, on the same story.)
+  assert.equal(storyById(page, 'u').intl, undefined);
+  // (Not each other's: two apart.)
+  const half = cleanPage({ built: T, tw: [tw], intl: [{ ...w, same: 'z' }] });
+  assert.deepEqual(half.intl.map(s => s.id), ['w']);
+  assert.equal(half.tw[0].intl, undefined);
 });

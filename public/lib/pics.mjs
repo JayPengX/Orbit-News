@@ -137,3 +137,70 @@ const hostOf = src => {
 };
 export const notPicture = src => NOT_PICTURE.test(src || '');
 export const heavy = src => HEAVY.test(hostOf(src));
+
+// A picture's addresses tried in turn (Jay 12-08: "image fallback is slow": one
+// outlet's server that never answered held a grey box until it gave up). Slow
+// past STALL, the next picture's asked beside it and shown should it come
+// first (not the same picture's other size: its server's the slow one); one
+// that fails gives way to the next, or to the one already asked. `img` is
+// shown (its src set here); `queue`: [[address, outlet, picture #]], the first
+// tried first. `show(q)` as one is put up, `gone()` when none came. Returns
+// the img's own: `start()` once it's asked (lazy, near the screen),
+// `loaded()`, `failed()`.
+export const STALL = 2500;
+export function fallback(img, queue, { show = () => {}, gone = () => {}, make = () => new Image(), later = setTimeout, stop = clearTimeout } = {}) {
+  let cur = queue.shift();
+  let done = false;
+  let racer = null;
+  let failed = false;
+  let timer = 0;
+  const arm = () => {
+    stop(timer);
+    timer = later(race, STALL);
+  };
+  const put = q => {
+    cur = q;
+    failed = false;
+    img.src = q[0];
+    show(q);
+    arm();
+  };
+  const next = () => {
+    if (done) return;
+    // (One asked beside it still coming: it decides.)
+    if (racer) return void (failed = true);
+    const q = queue.shift();
+    if (q) return put(q);
+    done = true;
+    stop(timer);
+    gone();
+  };
+  function race() {
+    if (done || racer) return;
+    const i = queue.findIndex(q => q[2] !== cur[2]);
+    if (i < 0) return;
+    const [q] = queue.splice(i, 1);
+    const r = (racer = make());
+    r.referrerPolicy = 'no-referrer';
+    r.onload = () => {
+      racer = null;
+      if (!done) put(q);
+    };
+    r.onerror = () => {
+      racer = null;
+      if (done) return;
+      if (failed) next();
+      else arm();
+    };
+    r.src = q[0];
+  }
+  img.src = cur[0];
+  return {
+    start: arm,
+    loaded: () => {
+      done = true;
+      stop(timer);
+    },
+    failed: next
+  };
+}

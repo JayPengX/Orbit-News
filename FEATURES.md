@@ -64,7 +64,8 @@ remove a feature on purpose, delete its line in the same commit.
 - More videos a story (Jay 11-13): up to 6, those that play here before the outlets' own video pages, many outlets before one outlet's second (Orbit-Core `CLIPS_SHOWN`, `CLIP_LOOSE`) — `public/views/story.mjs`: `nw-story-clips`
 - A story's head credits its photo and its clip each to its own outlet, a tap on the clip's name playing it; its 影音 row holds every clip, the one playing at the head marked (Jay 11-13) — `public/views/story.mjs`: `nw-pic-clip`, `nw-clip-on`
 - A clip YouTube won't play here (its owner allows it only on YouTube) opens YouTube instead — `public/views/story.mjs`: `enablejsapi=1`, `nw-player-out`
-- A world story shows how Taiwan's outlets put it: their bar and headlines by side — `public/views/story.mjs`, `public/lib/stories.mjs`: `function taiwanPart`, `function twOf`
+- A world story shows how Taiwan's outlets put it: their bar and headlines by side — `public/views/story.mjs`, `public/lib/stories.mjs`: `function otherPart`, `function twOf`
+- One event, one story: a Taiwan story the builder found a world story's own event carries the world's outlets (國際媒體怎麼報), clips and pictures; the world story's id opens it — `public/lib/stories.mjs`, `public/views/story.mjs`: `function oneEvent`, `國際媒體怎麼報`
 - A headline opens the outlet's own page and counts for 我的閱讀 — `public/shell.mjs`: `export function outletLink`, `hooks.read(o)`
 - An outlet: its owner, its place on each line, why (each source linked), its recent stories — `public/views/outlets.mjs`: `export function openOutlet`, `BASIS`, `依據較弱`
 

@@ -2,7 +2,7 @@
 // news/index.json: { built, tw: [story], intl: [story] }, the stories heard
 // of in the last 3 days, most important first; news/past.json the same for
 // older ones kept, by importance), read for the screens. A story: { id,
-// title, by, sum, sumBy, img, imgBy, alts (others: [[picture, outlet]]), at,
+// title, by, sum, sumBy, img, imgBy, alts (others: [[picture, outlet]]), at, world and same (a world story's id),
 // first, n (outlets), m (headlines),
 // days: [['MM-DD', headlines]], sides, blind, parties, topics, imp, clips:
 // [[outlet, youtubeId or '', url, title, picture]], items: [[outlet,
@@ -47,6 +47,28 @@ export function cleanPage(x) {
       if (s.tw) s.tw.pool = twPool;
     }
   }
+  return oneEvent(page);
+}
+// One event, one story (Jay 12-08: "same thing should only have one place"): a Taiwan story the
+// builder found a world story's own event (`same`, each the other's) carries the world's outlets
+// (`intl`: their count, sides and headlines), clips and pictures, breaking when either is; the
+// world story leaves the world's list, its id the Taiwan story's (`page.same`, storyById).
+function oneEvent(page) {
+  page.same = {};
+  const world = new Map(page.intl.map(s => [s.id, s]));
+  for (const t of page.tw) {
+    const w = t.same && world.get(t.same);
+    if (!w || w.same !== t.id) continue;
+    t.intl = { n: w.n, sides: w.sides, items: w.items, pool: w.pool };
+    const clips = new Set(t.clips.map(c => c[2]));
+    t.clips = [...t.clips, ...w.clips.filter(c => !clips.has(c[2]))];
+    t.alts = [...t.alts, ...[[w.img, w.imgBy], ...w.alts].filter(p => /^https:\/\//.test(p[0] || '') && outletOf(p[1]))];
+    t.live = Math.max(Number(t.live) || 0, Number(w.live) || 0);
+    t.at = Math.max(Number(t.at) || 0, Number(w.at) || 0);
+    page.same[w.id] = t.id;
+    world.delete(w.id);
+  }
+  page.intl = page.intl.filter(s => world.has(s.id));
   return page;
 }
 // How many outlets of each side wrote any of these headlines: { g, c, b } (or l, c, r).
@@ -136,7 +158,7 @@ export function oneASaga(stories, shown = [], zhOf) {
 }
 
 // A story by its id, on the page or among the past's (`past`, looked through after the page).
-export const storyById = (page, id, past = null) => [page, past].flatMap(p => REGIONS.map(r => p?.[r]?.find(s => s.id === id))).find(Boolean) || null;
+export const storyById = (page, id, past = null) => [page, past].flatMap(p => REGIONS.map(r => p?.[r]?.find(s => s.id === (p.same?.[id] || id)))).find(Boolean) || null;
 
 // The stories on a topic ('all': every one), in the builder's order.
 export const onTopic = (stories, topic) => (topic === 'all' ? stories : topic === 'video' ? stories.filter(s => s.clips?.length) : stories.filter(s => s.topics?.includes(topic)));

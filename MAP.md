@@ -46,6 +46,7 @@ Jay's, dated (Taiwan day; 11-10's by the hour), newest wins; the family's are in
 - 11-17 No 單邊 (Jay: "Remove 單邊 tab as it's really useless"): no tab, no 頭條 section, no 偏藍沒報 mark on a row and no line of who carried it in a story's sheet; the other tabs keep their order and 頭條 still opens first. The builder's `blind` is read only by 你可能錯過.
 - 11-17 Orbit Sports' 相關新聞 no longer opens here: News reads no `news/sport.json`; a story still opens by `#s=<id>` (Securities' and Law's links).
 - 11-17 A story's bar weighs its two ends by how many outlets each has on the page (`barOf`, `story.pool` from `cleanPage`), as if both had as many; the counts in words stay the outlets' own, the middle as counted (Jay: "left news outlet is more than right so often time it looked like all news lean left": the world's 37 left to 23 right made 145 of 223 stories look left, 26 right; weighed, 74 · 80 even · 69). A reading's own bar (你讀的媒體) as counted.
+- 12-08 One event, one story (Jay: "same thing should only have one place"): a Taiwan story the builder finds a world story's own event (`same`, each the other's: near enough, and near by that event's own words, not the names a run of stories shares; of a run, the clear nearest) is one story: the Taiwan story, its sheet's 國際媒體怎麼報 the world's outlets by side, the world's clips and pictures in it, gone from 國際's list, the world's id opening it (`cleanPage` › `oneEvent`). Another part of the run keeps its 國際相關報導 card. A picture slow past 2.5 s has the next outlet's asked beside it, the first to come shown (`lib/pics.mjs` `fallback`).
 - The sides' colours are their own (`--nw-g` `--nw-c` `--nw-b` `--nw-l` `--nw-r`), never the app's violet.
 
 ## Where the stories come from
@@ -85,7 +86,8 @@ Jay's, dated (Taiwan day; 11-10's by the hour), newest wins; the family's are in
   story: `{ id, title, by, sum, sumBy, img, imgBy, at, first, n, m, days,
   sides, blind, parties, topics, imp, clips: [[outlet, youtubeId or '', url,
   title, picture, at]], items: [[outlet, headline, url, at, video?]], alts:
-  [[picture, outlet]] (other outlets', tried in turn when img won't load) }`;
+  [[picture, outlet]] (other outlets', tried in turn when img won't load),
+  world, same (a world story's id: on it, its event) }`;
   `blind` is the side that left it out, or all but (`blindOf`, `oneSidedOf`:
   a topic sides take, 2 hours or more, 8 outlets or more, 4 or more on one
   end and a token one or two on the other, the lead past the day's front's,

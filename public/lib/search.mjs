@@ -56,7 +56,7 @@ const FIELDS = { title: 6, sum: 3, heads: 2, names: 2 };
 const shownOf = (story, tr) => (tr ? [tr(story.title) || '', story.sum ? tr(story.sum) || '' : ''] : ['', '']);
 function indexOf(story, { outletName, topicName, tr }) {
   const heads = (story.items || []).map(it => fold(it[1]));
-  const world = (story.tw?.items || []).map(it => fold(it[1]));
+  const world = [...(story.tw?.items || []), ...(story.intl?.items || [])].map(it => fold(it[1]));
   const outlets = [...new Set((story.items || []).map(it => it[0]))];
   const [title, sum] = shownOf(story, tr);
   return {
