@@ -105,6 +105,8 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
   // left the front since. Not found then, gone.)
   const past = () => (state.past && !pastOld() ? gone() : hooks.past().then(again));
   if (!story) return void past();
+  // (A world story told as Taiwan's, one event: lib/stories.mjs oneEvent.)
+  id = story.id;
   // (What's opened teaches 今天五則: from it, or from anywhere else.)
   state.fb?.picked?.('news', itemOf(story), Date.now(), { from: via === 'brief' ? 'list' : 'elsewhere' });
   shown?.close?.();
@@ -327,7 +329,7 @@ function storyParts(story, { clip = '', start = 0, goesOn = false } = {}) {
       h('h3', { class: 'nw-story-h', text: sidesTaken(story) ? W('各邊怎麼下標', 'How each side puts it') : W('各家怎麼下標', 'How each outlet puts it') }),
       h('div', { class: 'q-sheet-cols nw-sides' }, cards)
     ]),
-    taiwanPart(story),
+    story.region === 'intl' ? otherPart(story.tw, 'tw', W('台灣媒體怎麼報', 'How Taiwan’s outlets put it')) : otherPart(story.intl, 'intl', W('國際媒體怎麼報', 'How the world’s outlets put it')),
     worldLink(story),
     timeline(story),
     growthOf(story),
@@ -360,12 +362,14 @@ function spectrum(story) {
   ]);
 }
 
-// A Taiwan story the world's outlets carry too: the way to theirs.
+// A Taiwan story on a world story that isn't its event (another part of a
+// run, lib/stories.mjs oneEvent): the way to it. (Its event's, the world's
+// outlets are in the story: otherPart.)
 function worldLink(story) {
-  const w = story.world && storyById(state.page, story.world, state.past);
-  if (!w) return null;
+  const w = !story.intl && story.world && storyById(state.page, story.world, state.past);
+  if (!w || w.id === story.id) return null;
   return h('button', { type: 'button', class: 'nw-world-go', onclick: () => openStory(w.id) }, [
-    h('small', { text: W(`國際媒體也在報 · ${w.n} 家`, `World outlets carry it too · ${w.n}`) }),
+    h('small', { text: W(`國際相關報導 · ${w.intl?.n || w.n} 家`, `Related in world outlets · ${w.intl?.n || w.n}`) }),
     titleSpan(w, ''),
     h('b', { 'aria-hidden': 'true', text: '›' })
   ]);
@@ -439,18 +443,19 @@ function growthOf(story) {
   ]);
 }
 
-// Taiwan's outlets on a world story (the builder's `tw`): their own bar
-// (偏綠 · 中間 · 偏藍) and headlines, beside the world's (Jay 11-10).
-function taiwanPart(story) {
-  const tw = story.tw;
-  if (story.region !== 'intl' || !tw?.items?.length) return null;
-  const fake = { region: 'tw', sides: tw.sides, n: tw.n, items: tw.items, pool: tw.pool };
+// The other region's outlets on a story, their own bar and headlines beside
+// its own: Taiwan's on a world story (the builder's `tw`, Jay 11-10), the
+// world's on a Taiwan story of one event with theirs (`intl`, lib/stories.mjs
+// oneEvent, Jay 12-08).
+function otherPart(c, region, words) {
+  if (!c?.items?.length) return null;
+  const fake = { region, sides: c.sides, n: c.n, items: c.items, pool: c.pool };
   const groups = bySide(fake);
   const cards = Object.keys(groups)
     .filter(k => k !== 'none' && k !== 'free' && groups[k].length)
     .map(k => sideCard(k, groups[k], fake, { most: 3 }));
   return h('section', { class: 'nw-sides-sec nw-tw-sec' }, [
-    h('h3', { class: 'nw-story-h' }, [W('台灣媒體怎麼報', 'How Taiwan’s outlets put it'), h('small', { text: W(` ${tw.n} 家`, ` ${tw.n}`) })]),
+    h('h3', { class: 'nw-story-h' }, [words, h('small', { text: W(` ${c.n} 家`, ` ${c.n}`) })]),
     h('div', { class: 'nw-spec nw-tw-spec' }, [bar(fake, { big: true }), h('p', { class: 'nw-legend' }, barOf(fake).parts.map(p => h('span', { class: 'nw-legend-part' }, [h('i', { class: `nw-dot nw-s-${p.side}`, 'aria-hidden': 'true' }), sideFull(p.side), h('b', { text: String(p.n) })])))]),
     h('div', { class: 'q-sheet-cols nw-sides' }, cards)
   ]);

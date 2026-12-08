@@ -5,7 +5,7 @@ import { h } from '#kit/ui.mjs';
 import { W, en, hooks, state, sideText, sideFull, ago, agoBrief, outletName, outletMark, topicName, readMark, isFollowing } from '../shell.mjs';
 import { titleOf } from '../lib/lines.mjs';
 import { barOf, daysOf, outletsOf, sidesTaken, stateMedia, picturesOf, isLive } from '../lib/stories.mjs';
-import { sized } from '../lib/pics.mjs';
+import { sized, fallback } from '../lib/pics.mjs';
 
 // An outlet's picture, hotlinked (never kept), asked at the size it's shown
 // (`size`: 's' a row's, 'l' a lead's; lib/pics.mjs `sized`), the address as
@@ -21,8 +21,9 @@ export const picture = (src, cls, { eager = false, alts = [], onBy = null, size 
   if (!src) return null;
   const queue = [];
   const seen = new Set();
-  const add = (u, by) => u && !seen.has(u) && (seen.add(u), queue.push([u, by]));
-  for (const [u, by] of [[src, null], ...(alts || []).filter(a => a?.[0])]) add(sized(u, size), by), add(u, by);
+  // (Each address with its outlet and which picture it is: the smaller one and the one as given are one.)
+  const add = (u, by, k) => u && !seen.has(u) && (seen.add(u), queue.push([u, by, k]));
+  [[src, null], ...(alts || []).filter(a => a?.[0])].forEach(([u, by], k) => (add(sized(u, size), by, k), add(u, by, k)));
   const box = h('span', { class: cls });
   let by = null;
   // (The first of them this visit has shown, if any: that one straight away.)
@@ -30,25 +31,24 @@ export const picture = (src, cls, { eager = false, alts = [], onBy = null, size 
   if (known > 0) queue.unshift(...queue.splice(known, 1));
   const was = known >= 0;
   const img = h('img', {
-    src: queue.shift()[0],
     alt: '',
     loading: eager || was ? 'eager' : 'lazy',
     fetchpriority: eager ? 'high' : null,
     decoding: was ? 'sync' : 'async',
     referrerpolicy: 'no-referrer',
     onload: () => {
+      tries.loaded();
       loadedPics.add(img.getAttribute('src'));
       if (!box.classList.contains('nw-pic-wait')) return;
       const show = () => box.classList.remove('nw-pic-wait');
       img.decode ? img.decode().then(show, show) : show();
     },
-    onerror: () => {
-      const next = queue.shift();
-      if (next) {
-        img.src = next[0];
-        if (next[1] !== null && next[1] !== by) onBy?.((by = next[1]));
-        return;
-      }
+    onerror: () => tries.failed()
+  });
+  // (Slow, the next outlet's asked beside it; failed, the next: lib/pics.mjs fallback.)
+  const tries = fallback(img, queue, {
+    show: q => q[1] !== null && q[1] !== by && onBy?.((by = q[1])),
+    gone: () => {
       box.closest('.has-pic')?.classList.remove('has-pic');
       box.remove();
       onBy?.('');
@@ -56,21 +56,26 @@ export const picture = (src, cls, { eager = false, alts = [], onBy = null, size 
   });
   if (!was && !img.complete) box.classList.add('nw-pic-wait');
   box.append(img);
-  if (!eager && !was) nearSoon(img);
+  if (eager || was) tries.start();
+  else nearSoon(img, tries.start);
   return box;
 };
 // A picture a screen or so below asked for before it scrolls in: Safari waits
 // till one is all but on the screen, so a quick scroll on a Mac met grey
 // boxes fading in one after another (Jay 11-14).
+// (`asked`: then, its clock for being slow starts.)
 let near = null;
-function nearSoon(img) {
-  if (typeof IntersectionObserver !== 'function') return;
+const askedOf = new WeakMap();
+function nearSoon(img, asked) {
+  if (typeof IntersectionObserver !== 'function') return asked();
+  askedOf.set(img, asked);
   near ||= new IntersectionObserver(
     list => {
       for (const e of list) {
         if (!e.isIntersecting) continue;
         near.unobserve(e.target);
         e.target.loading = 'eager';
+        askedOf.get(e.target)?.();
       }
     },
     { rootMargin: '1200px 0px 1200px 0px' }

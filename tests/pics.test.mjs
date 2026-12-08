@@ -2,7 +2,7 @@
 // order a story's pictures are tried in (lib/stories.mjs picturesOf).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sized, heavy, notPicture } from '../public/lib/pics.mjs';
+import { sized, heavy, notPicture, fallback, STALL } from '../public/lib/pics.mjs';
 import { picturesOf } from '../public/lib/stories.mjs';
 
 test("each outlet's own smaller size, from its own server", () => {
@@ -48,4 +48,66 @@ test("a story's pictures: a video stream left out, the megabyte ones last in a r
   const story = { img: 'https://static.politico.com/a.jpg', imgBy: 'politico', alts: [['https://x.akamaized.net/a/index.m3u8', 'nbc'], ['https://ichef.bbci.co.uk/ace/standard/976/a.jpg', 'bbc'], ['https://static.politico.com/a.jpg', 'politico']] };
   assert.deepEqual(picturesOf(story), [['https://static.politico.com/a.jpg', 'politico'], ['https://ichef.bbci.co.uk/ace/standard/976/a.jpg', 'bbc']]);
   assert.deepEqual(picturesOf(story, { light: true }), [['https://ichef.bbci.co.uk/ace/standard/976/a.jpg', 'bbc'], ['https://static.politico.com/a.jpg', 'politico']]);
+});
+
+// Jay 12-08: "image fallback is slow": a server that never answered held a grey box till it gave up.
+test('a slow picture: past STALL the next outlet’s is asked beside it and shown should it come first; a failed one gives way to the next', () => {
+  let now = 0;
+  let timers = [];
+  const later = (f, ms) => timers.push({ at: now + ms, f });
+  const stop = n => n && (timers[n - 1].f = null);
+  const tick = ms => {
+    now += ms;
+    for (const t of timers) if (t.f && t.at <= now) (t.f(), (t.f = null));
+  };
+  const run = queue => {
+    timers = [];
+    const x = { img: {}, shown: [], gone: false, racers: [] };
+    x.t = fallback(x.img, queue, { show: q => x.shown.push(q[1]), gone: () => (x.gone = true), make: () => (x.racers.push({}), x.racers.at(-1)), later, stop });
+    return x;
+  };
+  const Q = () => [['a-small', null, 0], ['a', null, 0], ['b-small', 'ltn', 1], ['b', 'ltn', 1], ['c', 'cna', 2]];
+
+  // Slow: the next picture's asked (not a's other size: its server's the slow one), shown once it comes.
+  let x = run(Q());
+  assert.equal(x.img.src, 'a-small');
+  x.t.start();
+  tick(STALL - 1);
+  assert.equal(x.racers.length, 0);
+  tick(1);
+  assert.deepEqual(x.racers.map(r => r.src), ['b-small']);
+  x.racers[0].onload();
+  assert.equal(x.img.src, 'b-small');
+  assert.deepEqual(x.shown, ['ltn']);
+  x.t.loaded();
+  tick(10 * STALL);
+  assert.equal(x.racers.length, 1, 'nothing more asked once one is up');
+
+  // Come in time: nothing else asked.
+  x = run(Q());
+  x.t.start();
+  tick(1000);
+  x.t.loaded();
+  tick(10 * STALL);
+  assert.equal(x.racers.length, 0);
+
+  // Failed: the same picture as given, then the next outlet's; none left, gone.
+  x = run([['a-small', null, 0], ['a', null, 0], ['c', 'cna', 2]]);
+  x.t.failed();
+  assert.equal(x.img.src, 'a');
+  x.t.failed();
+  assert.equal(x.img.src, 'c');
+  assert.deepEqual(x.shown, [null, 'cna']);
+  assert.ok(!x.gone);
+  x.t.failed();
+  assert.ok(x.gone);
+
+  // Failed while the next is asked: that one decides (failed too, on in turn).
+  x = run(Q());
+  x.t.start();
+  tick(STALL);
+  x.t.failed();
+  assert.equal(x.img.src, 'a-small', 'kept while b is asked');
+  x.racers[0].onerror();
+  assert.equal(x.img.src, 'a');
 });
