@@ -137,9 +137,9 @@ ratings are credited where shown (CC BY-NC 4.0: no money is made here).
 
 ## Deploying
 
-`.github/workflows/deploy.yml` tests on every push to main and publishes
-`public/` with Orbit-Core `deploy/cf-site.mjs` when this repo has a
-`CLOUDFLARE_API_TOKEN`; until then Orbit-Core's `news-site.yml` publishes it
+`.github/workflows/deploy.yml` (Orbit-Core's `app-deploy.yml`) tests on every
+push to main and would publish `public/` with this repo's own
+`CLOUDFLARE_API_TOKEN`; it has none, so Orbit-Core's `news-site.yml` publishes it
 with Orbit-Core's token: the news build (`newsSite`) starts it once for each
 new commit here, within 10 minutes of a push; by hand too.
 
