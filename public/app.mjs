@@ -15,6 +15,7 @@
 import * as kitUI from '#kit/ui.mjs';
 import * as orbitKit from '#kit/orbit.mjs';
 import { passSync } from '#kit/pass-sync.mjs';
+import { deviceCopy } from '#kit/device-copy.mjs';
 import { orbitSession, tabBar, topActions, installGate, watchUpdates, keepOffline, storedAccount, cachedPayload, packJson } from '#kit/orbit.mjs';
 import { state, hooks, lang, W, today, pastOld } from './shell.mjs';
 import { cleanPage, hasStories } from './lib/stories.mjs';
@@ -56,20 +57,9 @@ import('#kit/feedback.mjs')
 // ---- The reading log ----------------------------------------------------------------
 
 let stamp = 1;
-const LOCAL_KEY = 'orbit-news.log.v1';
-function keepLocal() {
-  try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify({ account: storedAccount(), payload: encodeLog(state.log) }));
-  } catch {}
-}
-function localCopy() {
-  try {
-    const kept = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
-    return kept && kept.account === storedAccount() ? kept.payload : null;
-  } catch {
-    return null;
-  }
-}
+const local = deviceCopy('orbit-news.log.v1', storedAccount);
+const keepLocal = () => local.keep(() => encodeLog(state.log));
+const localCopy = local.read;
 const absorb = theirs => (state.log = trimLog(mergeLogs(state.log, theirs), today()));
 const pass = passSync(q, {
   decode: decodeLog,
