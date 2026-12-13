@@ -16,7 +16,7 @@ import * as kitUI from '#kit/ui.mjs';
 import * as orbitKit from '#kit/orbit.mjs';
 import { passSync } from '#kit/pass-sync.mjs';
 import { orbitSession, tabBar, topActions, installGate, watchUpdates, keepOffline, storedAccount, cachedPayload, packJson } from '#kit/orbit.mjs';
-import { state, hooks, lang, en, W, today, pastOld } from './shell.mjs';
+import { state, hooks, lang, W, today, pastOld } from './shell.mjs';
 import { cleanPage, hasStories } from './lib/stories.mjs';
 import { decodeLog, encodeLog, mergeLogs, trimLog, addRead, markRead, markDeep, setFollow } from './lib/reading.mjs';
 import { renderTop, renderRegion, keptLists } from './views/lists.mjs';

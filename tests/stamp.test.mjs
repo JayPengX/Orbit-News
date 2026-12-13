@@ -1,11 +1,11 @@
-// The deploy's version stamp (scripts/stamp-version.mjs) on a copy of the
+// The deploy's version stamp (the kit's stamp-app.mjs) on a copy of the
 // page: every relative import gets the same ?v=, so each module is loaded
 // once (a file imported both stamped and unstamped would be two modules,
 // with two copies of the app's state).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, statSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,7 +14,8 @@ test("every relative module import is stamped with its file's hash, ../ included
   try {
     const src = new URL('../public/', import.meta.url).pathname;
     cpSync(src, dir, { recursive: true, filter: () => true });
-    execFileSync(process.execPath, [new URL('../scripts/stamp-version.mjs', import.meta.url).pathname, 'T1', dir]);
+    const kit = ['../.kit/', '../../Orbit-Core/kit/'].map(d => new URL(`${d}stamp-app.mjs`, import.meta.url).pathname).find(existsSync);
+    execFileSync(process.execPath, [kit, 'T1', dir]);
     const walk = d => readdirSync(d).flatMap(f => (statSync(join(d, f)).isDirectory() ? (f === 'data' ? [] : walk(join(d, f))) : /\.(m?js)$/.test(f) ? [join(d, f)] : []));
     let checked = 0;
     for (const file of walk(dir)) {
