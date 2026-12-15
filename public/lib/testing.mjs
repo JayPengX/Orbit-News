@@ -1,5 +1,5 @@
 // Orbit News's own switches in the kit's 測試工具 (hidden until unlocked:
-// Orbit Pass › seven taps on 除錯紀錄). Read where the stories come in
+// Orbit Pass › seven taps on 一般). Read where the stories come in
 // (app.mjs load) as globalThis.ORBIT_TEST?.flags?.<name>; the kit's clock and
 // network switches work here as everywhere. Only what's drawn changes: the
 // reading log and the Pass are untouched, nothing more is asked of the Worker.
