@@ -11,6 +11,7 @@ import { state, hooks, W, ago, outletName, outletMark, topicName, openOut } from
 import { isLive } from '../lib/stories.mjs';
 import { picture, playMark, coverage, liveTag, newTag, clipAgo, ownWords, titleSpan } from './parts.mjs';
 import { openStory, player } from './story.mjs';
+import { lineOf as storyLine } from '../lib/lines.mjs';
 
 const PAGE = 8;
 // How many each region's feed shows.
@@ -59,9 +60,10 @@ export function renderVideo(box, region, stories, { chips, foot }) {
   );
 }
 
-// The story's one line: the outlet's own summary.
+// The story's one line: the editor's first point, else the outlet's own summary.
 function lineOf(story) {
-  return story.sum ? ownWords('span', { class: 'nw-v-line' }, story.sum, story) : null;
+  const line = storyLine(story);
+  return line ? ownWords('span', { class: 'nw-v-line' }, line, story) : null;
 }
 
 // A clip's still: its own frame (what plays), the outlet over it, a play mark.

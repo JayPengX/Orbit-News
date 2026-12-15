@@ -3,7 +3,7 @@
 // stories' carousel, and the line under a list.
 import { h } from '#kit/ui.mjs';
 import { W, en, hooks, state, sideText, sideFull, ago, agoBrief, outletName, outletMark, topicName, readMark, isFollowing } from '../shell.mjs';
-import { titleOf } from '../lib/lines.mjs';
+import { titleOf, lineOf } from '../lib/lines.mjs';
 import { barOf, daysOf, outletsOf, sidesTaken, stateMedia, picturesOf, isLive } from '../lib/stories.mjs';
 import { sized, fallback } from '../lib/pics.mjs';
 
@@ -110,7 +110,7 @@ export const shownTitle = story => titleOf(story);
 export const shownSum = story => ({ text: story.sum || '', lang: story.region === 'intl' ? 'en' : 'zh-Hant' });
 export const said = (tag, attrs, src) => h(tag, attrs, [src]);
 export const ownWords = (tag, attrs, src, story) => h(tag, { ...attrs, lang: attrs.lang || (story?.region === 'intl' ? 'en' : 'zh-Hant'), text: src });
-export const titleSpan = (story, cls, tag = 'span') => ownWords(tag, { class: cls }, story.title, story);
+export const titleSpan = (story, cls, tag = 'span') => ownWords(tag, { class: cls }, titleOf(story).text, story);
 
 // 快訊: a breaking story's mark before its kicker (a red dot that pulses).
 export const liveTag = story => (isLive(story, state.page?.built) ? h('b', { class: 'nw-live-tag', text: W('快訊', 'Breaking') }) : null);
@@ -265,7 +265,7 @@ export function leadCard(story, onOpen, { list = null, eager = true } = {}) {
     h('span', { class: 'nw-lead-body' }, [
       kickerOf(story, about, mine ? mineTag(mine) : null),
       titleSpan(story, 'nw-lead-title'),
-      story.sum ? ownWords('span', { class: 'nw-lead-sum' }, story.sum, story) : null,
+      lineOf(story) ? ownWords('span', { class: 'nw-lead-sum' }, lineOf(story), story) : null,
       h('span', { class: 'nw-lead-gap', 'aria-hidden': 'true' }),
       sidesTaken(story) ? h('span', { class: 'nw-lead-bar' }, [bar(story, { big: true }), counts(story, { full: true })]) : null,
       coverage(story, { bar: false }),
@@ -310,5 +310,5 @@ export function builtLine(page) {
   if (!page?.built) return null;
   const t = new Date(page.built);
   const hm = t.toLocaleTimeString(en ? 'en-GB' : 'zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
-  return h('p', { class: 'nw-foot', text: W(`${hm} 整理 · 標題、摘要和圖片屬於各家媒體，點開到原網站看全文`, `Gathered at ${hm} · Headlines, summaries and pictures are each outlet's own; a tap opens its site`) });
+  return h('p', { class: 'nw-foot', text: W(`${hm} 整理 · 大標和重點由 Orbit AI 依各家標題寫成；各家標題、摘要和圖片屬於各家媒體，點開到原網站看全文`, `Gathered at ${hm} · Titles and points written by Orbit AI from the outlets' headlines; each outlet's headlines, summaries and pictures are its own, a tap opens its site`) });
 }
