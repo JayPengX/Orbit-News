@@ -41,7 +41,7 @@ function notYet(box) {
   box.replaceChildren(
     state.failed
       ? empty({
-          icon: 'list',
+          cls: 'nw-unavailable', icon: 'list',
           title: W('讀不到新聞', 'Couldn’t get the news'),
           // (Online, it's the news' source not answering: never "once you're online", and it's read again on its own, app.mjs.)
           body: navigator.onLine === false ? W('連上網路後再試一次。', 'Try again once you’re online.') : W('暫時讀不到，稍後會自動再試。', 'Not answering right now; trying again shortly.'),
