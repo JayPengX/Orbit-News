@@ -463,6 +463,8 @@ h1, h2, h3, p { margin: 0; }
 .nw-v-line { color: var(--q-label-2); font: 400 15px/21px var(--q-font); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
 /* (Every outlet's clip on it: small stills, the one playing ringed.) */
 .nw-v-strip { --q-rail-w: 128px; margin: 0 calc(-1 * var(--q-margin, 16px)); padding: 0 var(--q-margin, 16px); scroll-padding: 0 var(--q-margin, 16px); }
+/* Allow longer English outlet names next to the logo, time and link. */
+:lang(en).nw-v-strip { --q-rail-w: 176px; }
 .nw-v .nw-v-strip { margin: 0; padding: 0; }
 .nw-v-clip { display: grid; gap: 4px; align-content: start; padding: 0; border: 0; background: none; text-align: left; min-width: 0; contain: inline-size; }
 .nw-v-clip .nw-v-pic { aspect-ratio: 16 / 9; height: auto; border-radius: 10px; box-shadow: var(--nv-edge, none); }
