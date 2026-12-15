@@ -15,6 +15,8 @@ import { followPill, wordsKey } from './follows.mjs';
 import { sized } from '../lib/pics.mjs';
 import { bar, marks, clipCard, playMark, shownTitle, shownSum, said, storyList, followedFirst, followsOutlet, followMark, titleSpan } from './parts.mjs';
 import { itemOf } from '../lib/brief.mjs';
+import { pointsOf } from '../lib/lines.mjs';
+import { aiNote } from '#kit/ai.mjs';
 
 // A YouTube clip in YouTube's own player (its privacy-enhanced address:
 // no cookie until it plays); counted for 我的閱讀 as its outlet's. Should
@@ -84,6 +86,19 @@ export function player(clip, { start = 0, onTime = null, onEnd = null, count = t
   frame.addEventListener('load', () => frame.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: clip[1], channel: 'widget' }), '*'));
   return box;
 }
+
+// The editor's points under the title (Orbit-Core builders/news-edit.js,
+// from the outlets' headlines and summary only), marked as Orbit AI's; the
+// outlet's own summary where it has none.
+const pointsList = story => {
+  const points = pointsOf(story);
+  if (!points.length) return null;
+  const lang = story.region === 'intl' ? 'en' : 'zh-Hant';
+  return h('div', { class: 'nw-points' }, [
+    h('ul', { lang }, points.map(p => h('li', { text: p }))),
+    aiNote(W('Orbit AI 依各家標題整理', 'Orbit AI, from the outlets’ headlines'))
+  ]);
+};
 
 // A story's summary as its outlet wrote it.
 const sumSaid = story => {
@@ -312,7 +327,7 @@ function storyParts(story, { clip = '', start = 0, goesOn = false } = {}) {
     h('div', { class: 'nw-story-text' }, [
       about ? h('small', { class: 'nw-kicker', text: about }) : null,
       ...storyTitle(story),
-      story.sum ? h('p', { class: 'nw-sum' }, [sumSaid(story), story.sumBy ? h('small', { text: ` — ${outletName(story.sumBy)}` }) : null]) : null,
+      pointsList(story) || (story.sum ? h('p', { class: 'nw-sum' }, [sumSaid(story), story.sumBy ? h('small', { text: ` — ${outletName(story.sumBy)}` }) : null]) : null),
       h('p', { class: 'nw-story-line' }, [marks(story, 6), h('span', { text: [W(`${story.n} 家`, `${story.n} outlets`), W(`${story.m || story.items.length} 則`, `${story.m || story.items.length} reports`), ago(story.at)].join(' · ') })]),
       followRow(story)
     ])

@@ -569,6 +569,12 @@ h1, h2, h3, p { margin: 0; }
 .nw-story-title { font: 600 22px/29px var(--q-font); text-wrap: pretty; max-width: 40em; }
 .nw-sum { color: var(--q-label-2); font: var(--q-t-subhead); max-width: 40em; text-wrap: pretty; }
 .nw-sum small { color: var(--q-label-3, var(--q-label-2)); font: inherit; }
+/* The editor's points: two or three facts, a dot each, the Orbit AI note under. */
+.nw-points { max-width: 40em; }
+.nw-points ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.nw-points li { position: relative; padding-left: 14px; font: var(--q-t-subhead); color: var(--q-label); text-wrap: pretty; }
+.nw-points li::before { content: ''; position: absolute; left: 2px; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--q-accent, currentColor); }
+.nw-points .q-ai-note { margin-top: 8px; }
 .nw-story-line { display: flex; align-items: center; gap: 8px; color: var(--q-label-2); font: var(--q-t-footnote); }
 .nw-story-line .nw-marks .q-logo { box-shadow: 0 0 0 1.5px var(--q-sheet, var(--q-bg)); }
 /* Who carries it: a card of its own on the sheet. */

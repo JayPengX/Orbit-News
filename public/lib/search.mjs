@@ -61,8 +61,8 @@ function indexOf(story, { outletName, topicName, tr }) {
   const [title, sum] = shownOf(story, tr);
   return {
     shown: `${title}\n${sum}`,
-    title: fold(`${story.title} ${title}`),
-    sum: fold(`${story.sum ?? ''} ${sum}`),
+    title: fold(`${story.title} ${story.ai?.t ?? ''} ${title}`),
+    sum: fold(`${story.sum ?? ''} ${(story.ai?.p || []).join(' ')} ${sum}`),
     heads: [...heads, ...world],
     names: fold([...outlets.flatMap(o => outletName?.(o) || []), ...(story.topics || []).map(t => topicName?.(t, story.region) || ''), ...(story.parties || [])].join(' '))
   };
