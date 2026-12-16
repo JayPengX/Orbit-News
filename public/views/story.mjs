@@ -146,6 +146,14 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
       // (app.mjs quietRefresh); stepped on to another story, its row in view.
       setTimeout(() => requestAnimationFrame(() => keepPlace(page, was, order[at]?.id !== id && order[at]?.id)));
     } });
+  // Reading position belongs to this story, not the page behind the sheet.
+  const header = sh.el.querySelector('.q-sheet-head');
+  const measure = () => {
+    const range = sh.el.scrollHeight - sh.el.clientHeight;
+    header?.style.setProperty('--read', range < 24 ? 0 : Math.min(1, Math.max(0, sh.el.scrollTop / range)));
+  };
+  sh.el.addEventListener('scroll', measure, {passive:true});
+  sh.el.addEventListener('load', measure, true);
   shown = sh;
   const draw = (i, opts = {}) => {
     at = i;
@@ -155,6 +163,7 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
     body.replaceChildren(...storyParts(s, opts));
     sh.el.setAttribute('aria-label', shownTitle(s).text);
     foot?.paint(i);
+    requestAnimationFrame(measure);
   };
   // The story beside: drawn at the sheet's top (the kit's own swipe slides it in).
   const step = (dir, { top = true } = {}) => {

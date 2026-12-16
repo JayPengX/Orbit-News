@@ -147,3 +147,7 @@ new commit here, within 10 minutes of a push; by hand too.
 ## Run and test
 
 `npm test`. With today's stories: `ORBIT_DATA=<folder with news/index.json> node ../Orbit-Core/tools/preview.mjs news --width 375`, or `--live` once the builder has run (in Orbit-Core `node builders/run.js news` writes nothing locally).
+
+## Adaptive preview
+
+The story sheet tracks reading position under its header without changing the background list.

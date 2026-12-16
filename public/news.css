@@ -833,3 +833,9 @@ h1, h2, h3, p { margin: 0; }
   .nw-lead-pic img { transition: scale .36s ease; }
   .nw-lead:hover .nw-lead-pic img { scale: 1.024; }
 }
+
+
+.nw-story-sheet .q-sheet-head::after { content:''; transform:scaleX(var(--read,0)); position:absolute; inset:auto 0 -1px; height:3px; background:var(--q-accent); transform-origin:left; pointer-events:none; }
+.nw-story-sheet .nw-story-text { max-width:42rem; margin-inline:auto; text-wrap:pretty; }
+.nw-story-sheet .nw-story-text p { line-height:1.78; }
+.nw-lead .nw-lead-title { text-wrap:balance; }
