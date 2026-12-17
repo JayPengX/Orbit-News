@@ -822,7 +822,7 @@ h1, h2, h3, p { margin: 0; }
 .nw-lead .nw-lead-title { font-weight: 720; letter-spacing: -.02em; text-wrap: balance; }
 .nw-lead.has-pic .nw-lead-body {
   position: relative; margin-top: -14px; border-radius: 17px 17px 0 0;
-  background: var(--q-surface); box-shadow: 0 -7px 22px -16px #0009;
+  background: var(--q-surface); box-shadow: none;
 }
 @container (min-width:500px) {
   .nw-lead .nw-lead-title { font-size: 26px; line-height: 1.23; }
