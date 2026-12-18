@@ -13,6 +13,7 @@ test("a story's league: as Orbit Sports names it, by what its headlines name mos
   assert.equal(leagueOf(s('富邦悍將宣布新任總教練')), 'cpbl');
   assert.equal(leagueOf(s('Vikings to start reacquired QB Kirk Cousins vs. Packers')), 'nfl');
   assert.equal(leagueOf(s('柔道男神楊勇緯上演大逆轉 勇奪大獎賽金牌')), 'other', 'a judo Grand Prix is no F1');
+  assert.equal(leagueOf(s('兩黨夾擊盧特尼克！共和黨批處處撇責')), 'other', '盧特尼克 is no 尼克 (Jay 12-18)');
   assert.equal(leagueName('nba', 'zh'), 'NBA');
   assert.equal(leagueName('nope', 'en'), 'Other sports');
 });

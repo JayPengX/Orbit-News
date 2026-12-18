@@ -15,7 +15,7 @@ const EPL_CLUBS = 'Premier League|Arsenal|Chelsea|Liverpool|Man(?:chester)? (?:U
 const LEAGUE_RES = [
   ['cpbl', /中職|中華職棒|CPBL|中信兄弟|統一獅|統一7-ELEVEn獅|樂天桃猿|富邦悍將|味全龍|台鋼雄鷹|台灣大賽/],
   ['mlb', new RegExp(`\\b(?:MLB|${MLB_TEAMS})\\b|大聯盟|美職(?!足|籃)|世界大賽|道奇|洋基|大都會|小熊|紅襪|白襪|藍鳥|水手|教士|費城人|太空人|釀酒人|金鶯|光芒|守護者|響尾蛇|大谷|山本由伸|鈴木誠也|今永昇太`)],
-  ['nba', new RegExp(`\\b(?:NBA|${NBA_TEAMS})\\b|勇士(?!.*(?:PLG|TPBL|富邦))|湖人|塞爾提克|尼克|公鹿|灰狼|金塊|獨行俠|快艇|拓荒者|馬刺|溜馬|活塞|巫師|暴龍|七六人|76人|老鷹|籃網|黃蜂|公牛|騎士|火箭|灰熊|熱火|鵜鶘|雷霆|魔術|太陽隊|爵士|柯瑞|詹皇|唐西奇|文班亞馬|杜蘭特|字母哥|約基奇|恩比德`)],
+  ['nba', new RegExp(`\\b(?:NBA|${NBA_TEAMS})\\b|勇士(?!.*(?:PLG|TPBL|富邦))|湖人|塞爾提克|(?<!特)尼克(?!森)|公鹿|灰狼|金塊|獨行俠|快艇|拓荒者|馬刺|溜馬|活塞|巫師|暴龍|七六人|76人|老鷹|籃網|黃蜂|公牛|騎士|火箭|灰熊|熱火|鵜鶘|雷霆|魔術|太陽隊|爵士|柯瑞|詹皇|唐西奇|文班亞馬|杜蘭特|字母哥|約基奇|恩比德`)],
   ['epl', new RegExp(`\\b(?:${EPL_CLUBS})\\b|英超|兵工廠|阿森納|切爾西|利物浦|曼聯|曼城|熱刺|紐卡索`)],
   ['f1', /\bF1\b|\p{Script=Han}GP|Formula (?:1|One)|Verstappen|Leclerc|Piastri|Lando Norris|一級方程式|維斯塔潘/u],
   ['ucl', /Champions League|歐冠/],
