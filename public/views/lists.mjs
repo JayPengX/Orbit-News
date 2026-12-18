@@ -289,9 +289,18 @@ function regionBody(region, topic, stories) {
   const all = onTopic(stories, topic).map(s => asTopic(s, topic));
   // (運動 by league, as Orbit Sports has them, Jay 11-14: "sport news should
   // sort by league which matches the sports app more".)
+  // (Led like every topic by its biggest story in its picture, Jay 12-18: "Sport News is
+  // … the weakest of all", it opened on whichever league came first in Sports' order.)
   if (topic === 'sport' && kitSport.leagueOf && all.length) {
     const follow = h('div', { class: 'nw-topic-follow' }, [followPill(followKey('t', topic), { label: W(`追蹤${name(topic)}`, `Follow ${name(topic)}`) })]);
-    return h('div', { class: 'nw-region' }, [follow, ...byLeague(all), pastPart(region, topic), builtLine(state.page)]);
+    const lead = all.slice(0, 3).find(s => s.img) || null;
+    return h('div', { class: 'nw-region' }, [
+      follow,
+      lead ? h('div', { class: 'nw-region-lead' }, [leadCard(lead, open, { list: all })]) : null,
+      ...byLeague(all.filter(s => s !== lead)),
+      pastPart(region, topic),
+      builtLine(state.page)
+    ]);
   }
   const shown = all.slice(0, state.shown[region]);
   const left = all.length - shown.length;
@@ -345,18 +354,22 @@ function chipRow(region, tabs, topic) {
   }
   return row.el;
 }
-// 運動's leagues, each a section in Orbit Sports' order (the kit's
-// LEAGUE_ORDER), its stories by importance, four shown, the rest a tap away.
+// 運動's leagues, each a section, the league of the biggest news first (12-18: in Sports'
+// order a league's one small story stood over the day's biggest; Sports' order breaks a
+// tie), its stories by importance, four shown, the rest a tap away.
 const LEAGUE_SHOWN = 4;
-function byLeague(all) {
+function byLeague(stories) {
   const groups = new Map();
-  for (const s of all) {
+  for (const s of stories) {
     const k = kitSport.leagueOf(s);
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(s);
   }
   const order = kitSport.LEAGUE_ORDER || [];
-  const keys = [...groups.keys()].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  const sportsOrder = k => order.indexOf(k) + 1 || 99;
+  const first = k => stories.indexOf(groups.get(k)[0]);
+  // ('other' last: a league is what a reader looks for.)
+  const keys = [...groups.keys()].sort((a, b) => (a === 'other') - (b === 'other') || first(a) - first(b) || sportsOrder(a) - sportsOrder(b));
   state.leaguesOpen ||= new Set();
   return keys.map(k => {
     const list = groups.get(k);
