@@ -41,7 +41,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
 h1, h2, h3, p { margin: 0; }
 
-.page { padding: 0 16px calc(96px + var(--q-nav)) 16px; container: page / inline-size; }
+.page { padding: 0 var(--q-margin) calc(96px + var(--q-nav)) var(--q-margin); container: page / inline-size; }
 .tab-panel { display: grid; gap: 14px; padding-top: 8px; }
 .tab-panel > .q-nav-title { margin-bottom: -6px; }
 .tab-panel .q-section { display: grid; gap: 8px; margin: 10px 0 0; }
