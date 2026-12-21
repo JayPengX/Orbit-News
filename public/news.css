@@ -842,3 +842,41 @@ h1, h2, h3, p { margin: 0; }
 .nw-story-sheet .nw-story-text { max-width:42rem; margin-inline:auto; text-wrap:pretty; }
 .nw-story-sheet .nw-story-text p { line-height:1.78; }
 .nw-lead .nw-lead-title { text-wrap:balance; }
+
+/* ==== Orbit's own look (DESIGN §11), once look.css: the app's pages, sheets and cards in the family look ==== */
+/* Orbit News in Orbit's own look (Orbit-Core DESIGN §11), linked after
+   news.css on a page with <html data-look="native">. The kit's layer draws
+   the cards graphite and the text tabs; here only News' own: a story row's
+   press, and 我的閱讀's card as the focus card with no big number. */
+
+html[data-app] .nw-row:active,
+html[data-app] .nw-hl:active,
+html[data-app] .nw-lead:active {
+  background: var(--q-fill-4);
+}
+html[data-app] .nw-mine-card.q-focus {
+  padding: 16px;
+}
+
+/* A stable return point when a story sheet closes over a long feed. */
+.nw-story-text { overflow-wrap: anywhere; line-height: 1.65; text-wrap: pretty; }
+.nw-story-sheet .nw-story-text { max-inline-size: 68ch; }
+.nw-read:focus-visible, .nw-story:focus-visible { outline: 2px solid var(--q-accent); outline-offset: -2px; }
+
+/* Keep a failed refresh and its retry action together across a wider feed. */
+@media (min-width: 760px) {
+  .q-empty.nw-unavailable {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 4px 16px;
+    align-items: center;
+    text-align: start;
+    padding: 22px 24px;
+    background: var(--q-fill-4);
+    border-radius: 20px;
+  }
+  .nw-unavailable .q-empty-tile { grid-row: 1 / 3; margin: 0; }
+  .nw-unavailable p { margin: 0; max-width: none; }
+  .nw-unavailable .q-btn { grid-area: 1 / 3 / 3 / 4; margin: 0; }
+}

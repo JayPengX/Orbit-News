@@ -126,7 +126,7 @@ Jay's, dated (Taiwan day; 11-10's by the hour), newest wins; the family's are in
 | `views/video.mjs` | 影音: the region's stories with clips, a card each (best clip playing in place, title and one line, every outlet's clip, coverage, 完整報導 at the same second), 下一則 and on at a clip's end; `stopVideo`, `videoPlaying` (app.mjs holds redraws while one plays) |
 | `views/parts.mjs`, `lists.mjs`, `story.mjs`, `outlets.mjs` | Rows, cards, the carousel; 頭條, 台灣 / 國際 (each topic's list kept as drawn, the ones beside drawn ahead when idle: a switch moves kept rows, never draws or fades pictures again); a story's sheet (看全文, player, coverage, sides, 台灣媒體怎麼報, 來龍去脈 and 相關新聞 from `lib/stories.mjs` `timelineOf`, `relatedOf`, the foot); 媒體 |
 | `lib/testing.mjs` | The 測試工具's News switches (kit `testtools.mjs`, unlocked on the Pass): `newsEmpty`, `newsFail`, `badClip`; applied in `app.mjs load` to what's drawn only |
-| `news.css`, `look.css`, `sw.js` | The look; the kit's service worker (no `sw-images.js`: outlets' pictures are theirs, hotlinked) |
+| `news.css`, `sw.js` | The look; the kit's service worker (no `sw-images.js`: outlets' pictures are theirs, hotlinked) |
 
 ## Terms
 
