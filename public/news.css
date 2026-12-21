@@ -188,7 +188,6 @@ h1, h2, h3, p { margin: 0; }
 /* A narrow phone: the lead a step smaller, so a screen holds more than it. */
 @container nw-lead (max-width: 340px) {
   .nw-lead-title { font-size: 20px; line-height: 26px; }
-  .nw-lead-sum { -webkit-line-clamp: 2; }
 }
 @container nw-lead (min-width: 560px) {
   .nw-lead.has-pic { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
@@ -822,7 +821,7 @@ h1, h2, h3, p { margin: 0; }
 /* Adaptive */
 
 .nw-lead { container-type: inline-size; }
-.nw-lead .nw-lead-title { font-weight: 720; letter-spacing: -.02em; text-wrap: balance; }
+.nw-lead .nw-lead-title { font-weight: 720; letter-spacing: -.02em; }
 .nw-lead.has-pic .nw-lead-body {
   position: relative; margin-top: -14px; border-radius: 17px 17px 0 0;
   background: var(--q-surface); box-shadow: none;
@@ -831,7 +830,7 @@ h1, h2, h3, p { margin: 0; }
   .nw-lead .nw-lead-title { font-size: 26px; line-height: 1.23; }
   .nw-lead .nw-lead-body { padding-inline: 22px; }
 }
-.nw-story-sheet .nw-story-text { margin-inline: auto; line-height: 1.75; }
+.nw-story-sheet .nw-story-text { line-height: 1.75; }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .nw-lead-pic img { transition: scale .36s ease; }
   .nw-lead:hover .nw-lead-pic img { scale: 1.024; }
