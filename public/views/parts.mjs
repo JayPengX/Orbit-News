@@ -2,6 +2,7 @@
 // many, and the bar of each side's count), its row, its card, the lead
 // stories' carousel, and the line under a list.
 import { h } from '#kit/ui.mjs';
+import * as kitUI from '#kit/ui.mjs';
 import { W, en, hooks, state, sideText, sideFull, ago, agoBrief, outletName, outletMark, topicName, readMark, isFollowing } from '../shell.mjs';
 import { titleOf, lineOf } from '../lib/lines.mjs';
 import { barOf, daysOf, outletsOf, sidesTaken, stateMedia, picturesOf, isLive } from '../lib/stories.mjs';
@@ -250,8 +251,24 @@ export function clipCard(entry, onPlay) {
   ]);
 }
 
-// A lead story: its picture (the outlet's own, credited), what it's about,
-// the headline at a title's size, the outlet's summary, its coverage.
+// A topic's colour, one a topic everywhere (DESIGN §3): its own, for the glow
+// and its mark, and the deep, low twin its lead story stands on as a hero, so
+// the sides' bar and counts read on it (each side's light tint over 4.6:1,
+// news.css .nw-lead). No topic: the app's violet. Never a side's green, blue
+// or red for a topic sides take (Orbit 2 round two, Jay 12-22).
+const TOPIC_COLORS = {
+  pol: ['#7d5cc7', '#40385b'], cs: ['#c2410c', '#533025'], world: ['#0e7490', '#203f4b'], def: ['#57534e', '#343538'],
+  eco: ['#b45309', '#4f3524'], tech: ['#0891b2', '#1e4755'], energy: ['#ca8a04', '#4f4022'], law: ['#9d174d', '#492438'],
+  soc: ['#86198f', '#42244b'], life: ['#0d9488', '#1f4849'], health: ['#db2777', '#5a2844'], sci: ['#2563eb', '#263a66'],
+  culture: ['#c026d3', '#53285e'], sport: ['#ea580c', '#5f3625']
+};
+const colorsOf = story => TOPIC_COLORS[story?.topics?.[0]] || TOPIC_COLORS.pol;
+export const topicColor = story => colorsOf(story)[0];
+export const deepColor = story => colorsOf(story)[1];
+
+// A lead story, a hero in its topic's deep colour: its picture (the outlet's
+// own, credited), what it's about, the headline at a title's size, the
+// outlet's summary, its coverage.
 export function leadCard(story, onOpen, { list = null, eager = true } = {}) {
   // (The credit follows the picture that loads, gone with the last.)
   const creditOf = by => W(`圖：${outletName(by)}`, `Photo: ${outletName(by)}`);
@@ -260,7 +277,7 @@ export function leadCard(story, onOpen, { list = null, eager = true } = {}) {
   const pic = withClip(storyPicture(story, 'nw-lead-pic', { size: 'l', eager, onBy: by => (by ? credit && (credit.textContent = creditOf(by)) : credit?.remove()) }), story);
   const mine = followedWhy(story);
   const about = aboutLine(story, { days: !mine, when: whenShown(story), topic: !mine });
-  return h('button', { type: 'button', class: `nw-lead${pic ? ' has-pic' : ''}${readCls(story)}`, 'data-story': story.id, onclick: tapStory(story, onOpen, list) }, [
+  return h('button', { type: 'button', class: `nw-lead q-hero-card q-press${pic ? ' has-pic' : ''}${readCls(story)}`, style: kitUI.heroStyle?.(deepColor(story)) || null, 'data-story': story.id, onclick: tapStory(story, onOpen, list) }, [
     pic,
     h('span', { class: 'nw-lead-body' }, [
       kickerOf(story, about, mine ? mineTag(mine) : null),

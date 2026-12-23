@@ -12,7 +12,7 @@ import { balanceOf, leanOf, followKey, followsOf, sunk } from '../lib/reading.mj
 import { followFinds, followedOf, lifted, missedOf } from '../lib/follows.mjs';
 import { followPill, openFollows, followName } from './follows.mjs';
 import { dayBrief, itemOf } from '../lib/brief.mjs';
-import { storyList, briefList, storyCards, clipCard, leadCard, carousel, builtLine, bar } from './parts.mjs';
+import { storyList, briefList, storyCards, clipCard, leadCard, carousel, builtLine, bar, topicColor } from './parts.mjs';
 import { openStory } from './story.mjs';
 import { withSearch } from './search.mjs';
 import { renderVideo, videoStories } from './video.mjs';
@@ -70,8 +70,19 @@ const leadsOf = (tw, intl, live = []) => {
   for (let i = 3, j = 2; i < tw.length || j < intl.length; i++, j++) rest.push(tw[i], intl[j]);
   return [...first, ...oneASaga(rest, first, zhOf)].slice(0, 5);
 };
-// Today, as a front page dates itself: 11月10日 星期二.
-const dateLine = () => new Date().toLocaleDateString(en ? 'en-GB' : 'zh-TW', { month: 'long', day: 'numeric', weekday: 'long' });
+// The line under a tab's title (DESIGN §1: facts only). 頭條: today as a
+// front page dates itself and how many stories, 12月23日 週三 · 62 則;
+// 台灣 and 國際: how many, and when they were gathered.
+export function topLine() {
+  const day = new Date().toLocaleDateString(en ? 'en-GB' : 'zh-TW', { month: en ? 'short' : 'long', day: 'numeric', weekday: 'short' });
+  const n = (state.page?.tw?.length || 0) + (state.page?.intl?.length || 0);
+  return n ? `${day} · ${W(`${n} 則`, `${n} stories`)}` : day;
+}
+export function regionLine(region) {
+  const n = state.page?.[region]?.length || 0;
+  const at = state.page?.built ? new Date(state.page.built).toLocaleTimeString(en ? 'en-GB' : 'zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+  return [n ? W(`${n} 則`, `${n} stories`) : '', at ? W(`${at} 整理`, `gathered ${at}`) : ''].filter(Boolean).join(' · ');
+}
 
 // What's followed on the page (lib/follows.mjs followedOf), kept in state
 // for every list's tag.
@@ -133,7 +144,6 @@ export function renderTop(box) {
   // 你可能錯過: what the side they mostly read leaves out (lib/follows.mjs missedOf).
   const missed = missedOf(state.page, state.log, today(), { skip: seen });
   const hero = h('div', { class: 'nw-front' }, [
-    h('p', { class: 'nw-date', text: dateLine() }),
     followLine(),
     leads.length ? carousel(leads, open) : null,
     top.length ? section(W('要聞', 'Top stories'), [storyCards(top, open)], { cls: 'nw-top-sec' }) : null,
@@ -150,6 +160,8 @@ export function renderTop(box) {
   // (Under 搜尋's field, kept in place: views/search.mjs.)
   withSearch(box, [hero, h('div', { class: 'q-flow nw-flow' }, parts.filter(Boolean)), builtLine(state.page)]);
   kitUI.flowColumns(box);
+  // (The glow in the first lead story's topic colour: its hero's.)
+  kitUI.setGlow?.(leads[0] ? topicColor(leads[0]) : null);
 }
 
 // 今天五則, the day's: the five kept since the first look after 7:00 (on
@@ -217,12 +229,17 @@ export function renderRegion(box, region) {
   swipeTabs(box, region, () => tabsOf(region), () => (state.shown[region] = 20));
   showTab(chips);
   // (影音: the stories told by their clips, views/video.mjs; drawn each time, a clip may be playing.)
-  if (topic === 'video') return renderVideo(box, region, storiesOf(region), { chips, foot: builtLine(state.page) });
+  if (topic === 'video') {
+    kitUI.setGlow?.(null);
+    return renderVideo(box, region, storiesOf(region), { chips, foot: builtLine(state.page) });
+  }
   // (Each topic's list kept as drawn: going back to one shows the very same
   // rows and pictures, nothing drawn again, nothing fading in again (Jay 11-14:
   // "switching between type of news is laggy", pictures flashing). Drawn anew
   // only when the stories, the reading or what's shown changed.)
   const body = bodyOf(region, topic);
+  // (The glow in its lead story's topic colour: its hero's.)
+  kitUI.setGlow?.(body.dataset.glow || null);
   // (The row of topics left in place, where it was scrolled: only the list under it changes.)
   if (chips.parentNode === box) {
     for (const n of [...box.children]) if (n !== chips && n !== body) n.remove();
@@ -293,8 +310,8 @@ function regionBody(region, topic, stories) {
   // … the weakest of all", it opened on whichever league came first in Sports' order.)
   if (topic === 'sport' && kitSport.leagueOf && all.length) {
     const follow = h('div', { class: 'nw-topic-follow' }, [followPill(followKey('t', topic), { label: W(`追蹤${name(topic)}`, `Follow ${name(topic)}`) })]);
-    const lead = all.slice(0, 3).find(s => s.img) || null;
-    return h('div', { class: 'nw-region' }, [
+    const lead = all.slice(0, 3).find(s => s.img) || all[0];
+    return h('div', { class: 'nw-region', 'data-glow': topicColor(lead) }, [
       follow,
       lead ? h('div', { class: 'nw-region-lead' }, [leadCard(lead, open, { list: all })]) : null,
       ...byLeague(all.filter(s => s !== lead)),
@@ -304,8 +321,8 @@ function regionBody(region, topic, stories) {
   }
   const shown = all.slice(0, state.shown[region]);
   const left = all.length - shown.length;
-  // (Its first story with a picture leads; the rest in their order.)
-  const lead = shown.find(s => s.img) && shown.indexOf(shown.find(s => s.img)) < 3 ? shown.find(s => s.img) : null;
+  // (Its first story with a picture leads, else its first, a hero either way; the rest in their order.)
+  const lead = shown.slice(0, 3).find(s => s.img) || shown[0] || null;
   const rest = shown.filter(s => s !== lead);
   // (A topic's tab: follow it, its stories then rise through 頭條.)
   const follow = topic !== 'all' && topic !== 'video' ? h('div', { class: 'nw-topic-follow' }, [followPill(followKey('t', topic), { label: W(`追蹤${name(topic)}`, `Follow ${name(topic)}`) })]) : null;
@@ -320,7 +337,7 @@ function regionBody(region, topic, stories) {
     state.shown[region] = upto;
     pageOn(list, pager, storyListIn(all.slice(from, upto).filter(s => s !== lead), all), all.length - upto, () => pastPart(region, topic));
   } }) : null;
-  return h('div', { class: 'nw-region' }, [
+  return h('div', { class: 'nw-region', 'data-glow': lead ? topicColor(lead) : null }, [
     follow,
     lead ? h('div', { class: 'nw-region-lead' }, [leadCard(lead, open, { list: all })]) : null,
     list,

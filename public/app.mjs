@@ -20,8 +20,8 @@ import { orbitSession, tabBar, topActions, installGate, watchUpdates, keepOfflin
 import { state, hooks, lang, W, today, pastOld } from './shell.mjs';
 import { cleanPage, hasStories } from './lib/stories.mjs';
 import { decodeLog, encodeLog, mergeLogs, trimLog, addRead, markRead, markDeep, setFollow } from './lib/reading.mjs';
-import { renderTop, renderRegion, keptLists } from './views/lists.mjs';
-import { renderOutlets } from './views/outlets.mjs';
+import { renderTop, renderRegion, keptLists, topLine, regionLine } from './views/lists.mjs';
+import { renderOutlets, outletsLine } from './views/outlets.mjs';
 import { openStory } from './views/story.mjs';
 import { stopVideo, videoPlaying } from './views/video.mjs';
 import { searchFor } from './views/search.mjs';
@@ -32,6 +32,8 @@ const $ = id => document.getElementById(id);
 const TABS = ['top', 'tw', 'intl', 'outlets'];
 const VIEWS = { top: renderTop, tw: box => renderRegion(box, 'tw'), intl: box => renderRegion(box, 'intl'), outlets: renderOutlets };
 const TITLES = { top: W('頭條', 'Top'), tw: W('台灣', 'Taiwan'), intl: W('國際', 'World'), outlets: W('媒體', 'Outlets') };
+// Each tab's line of facts under its title (DESIGN §1).
+const LINES = { top: topLine, tw: () => regionLine('tw'), intl: () => regionLine('intl'), outlets: outletsLine };
 // (The app's own glyphs where the kit has none: an island, a globe, outlets
 // on a line.)
 const TAB_ICONS = {
@@ -220,13 +222,14 @@ function render({ ifChanged = false } = {}) {
   if (ifChanged && box.dataset.drawn === String(stamp)) return;
   box.dataset.drawn = String(stamp);
   readWaiting = false;
+  // (The app's glow unless the tab sets its hero's: a lead story's topic.)
+  kitUI.setGlow?.(null);
   VIEWS[state.tab](box);
-  // (The title stays put as a swipe moves the list under it.)
-  if (state.tab !== TABS[0]) {
-    const title = kitUI.navTitle(TITLES[state.tab]);
-    title.classList.add('q-day-still');
-    box.prepend(title);
-  }
+  // Every tab opens on its title and a line of facts, 頭條's over its search
+  // (the title stays put as a swipe moves the list under it).
+  const title = kitUI.navTitle(TITLES[state.tab], { line: state.page ? LINES[state.tab]() : '' });
+  title.classList.add('q-day-still');
+  box.prepend(title);
 }
 const tabNav = tabBar({
   tabs: TABS.map(id => ({ id, label: TITLES[id], icon: TAB_ICONS[id] })),

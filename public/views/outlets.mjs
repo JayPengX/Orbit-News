@@ -8,7 +8,7 @@ import { h, section, sheet, list, cell, empty } from '#kit/ui.mjs';
 import * as kitUI from '#kit/ui.mjs';
 import * as kitNews from '#kit/news-outlets.mjs';
 import { OUTLETS, BASIS, placeWord, outletOf } from '#kit/news-outlets.mjs';
-import { state, W, lang, en, today, outletName, outletMark, sideFull, regionName } from '../shell.mjs';
+import { state, W, lang, en, today, outletName, outletMark, sideFull, regionName, isFollowing } from '../shell.mjs';
 import { balanceOf, leanOf } from '../lib/reading.mjs';
 import { storiesWith } from '../lib/stories.mjs';
 import { bar, storyList, counts } from './parts.mjs';
@@ -24,24 +24,51 @@ const INTL_PLACES = [
 // (No Chinese state media, Jay 11-14: "we don't need dictatorship to tell us what news is".)
 // The sports outlets: on no scale, a group of their own (Jay 11-14: "let them be alone").
 const SPORTS = kitNews.SPORTS_OUTLETS || new Set();
-const sportsCard = () => {
-  const all = Object.values(OUTLETS).filter(o => SPORTS.has(o.id));
-  return all.length ? h('div', { class: 'nw-chips' }, all.map(o => h('button', { type: 'button', class: 'nw-chip', onclick: () => openOutlet(o.id) }, [outletMark(o.id, 20), h('span', { text: outletName(o.id) })]))) : null;
-};
+const rated = () => Object.values(OUTLETS).filter(o => !SPORTS.has(o.id));
 
-// One card: each place a row, its side's dot and name over its outlets.
-function places(list) {
-  const all = Object.values(OUTLETS).filter(o => !SPORTS.has(o.id));
-  const rows = list
+// The places as tiles (Orbit 2 round two, Jay 12-22): each place a tile in its
+// side's colour, a far end full, a lean a lighter step (the dot's ring), the
+// middle grey; its glyph the line with its own spot on it; how many outlets
+// stand there, and how many stories on the page they carry. A tap: its
+// outlets, each opening its own sheet.
+const SIDE_HEX = { g: ['#1f9a52', '#79c297'], b: ['#2d62d6', '#81a1e6'], l: ['#2f7cf0', '#82b0f6'], r: ['#dc3b3f', '#ea898c'], c: ['#8e8e98', '#8e8e98'] };
+const placeColor = p => SIDE_HEX[p.side][Math.abs(p.v) === 1 ? 1 : 0];
+const placeGlyph = v => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18"/>${[-2, -1, 0, 1, 2].map(x => `<circle cx="${12 + 4 * x}" cy="12" r="${x === v ? 3.4 : 1.4}" fill="currentColor" stroke="none"/>`).join('')}</svg>`;
+// (Each outlet's stories on the page, counted once a drawing.)
+const countsOf = page => {
+  const by = new Map();
+  for (const s of [...(page?.tw || []), ...(page?.intl || [])]) for (const it of s.items || []) (by.get(it[0]) || by.set(it[0], new Set()).get(it[0])).add(s.id);
+  return by;
+};
+const carried = (by, outlets) => new Set(outlets.flatMap(o => [...(by.get(o.id) || [])])).size;
+function placeTiles(list, by) {
+  const all = rated();
+  const items = list
     .map(p => ({ ...p, outlets: all.filter(p.of) }))
     .filter(p => p.outlets.length)
-    .map(p =>
-      h('div', { class: 'nw-place' }, [
-        h('b', { class: 'nw-place-name' }, [h('i', { class: `nw-dot nw-s-${p.side}${Math.abs(p.v) === 1 ? ' lean' : ''}`, 'aria-hidden': 'true' }), p.label]),
-        h('div', { class: 'nw-chips' }, p.outlets.map(o => h('button', { type: 'button', class: 'nw-chip', onclick: () => openOutlet(o.id) }, [outletMark(o.id, 20), h('span', { text: outletName(o.id) })])))
-      ])
-    );
-  return h('div', { class: 'nw-places' }, rows);
+    .map(p => {
+      const on = carried(by, p.outlets);
+      return { icon: placeGlyph(p.v), color: placeColor(p), name: p.label, value: W(`${p.outlets.length} 家`, String(p.outlets.length)), line: on ? W(`在報 ${on} 則`, `On ${on} stories`) : W('今天沒報', 'None today'), onTap: () => openPlace(p.label, p.outlets, by) };
+    });
+  // (An older kit, its first week: the places as rows.)
+  return kitUI.tileGrid?.(items, { cls: 'nw-place-tiles' }) || list_(items);
+}
+const list_ = items => list(items.map(it => cell({ title: it.name, value: it.value, chevron: true, onClick: it.onTap })));
+const sportsTile = by => {
+  const all = Object.values(OUTLETS).filter(o => SPORTS.has(o.id));
+  if (!all.length) return null;
+  const on = carried(by, all);
+  const item = { icon: 'ball', color: '#ea580c', name: W('運動媒體', 'Sports outlets'), value: W(`${all.length} 家`, String(all.length)), line: on ? W(`在報 ${on} 則`, `On ${on} stories`) : W('今天沒報', 'None today'), onTap: () => openPlace(W('運動媒體', 'Sports outlets'), all, by) };
+  return kitUI.tileGrid?.([item], { cls: 'nw-place-tiles' }) || list_([item]);
+};
+// A place's outlets: yours first, then those carrying most; each opens its sheet.
+function openPlace(label, outlets, by) {
+  const n = o => by.get(o.id)?.size || 0;
+  const mine = o => (isFollowing(`o:${o.id}`) ? 1 : 0);
+  const rows = [...outlets]
+    .sort((a, b) => mine(b) - mine(a) || n(b) - n(a))
+    .map(o => cell({ icon: outletMark(o.id, 30), title: outletName(o.id), sub: `${mine(o) ? W('★ 追蹤 · ', '★ Following · ') : ''}${en ? o.owner.en : o.owner.zh}`, value: n(o) ? W(`${n(o)} 則`, String(n(o))) : '', chevron: true, onClick: () => openOutlet(o.id) }));
+  sheet({ title: label, subtitle: W(`${outlets.length} 家`, `${outlets.length} outlets`), cls: 'nw-place-sheet', body: [list(rows, { foot: W('數字是它在報的新聞則數。', 'The number: stories it carries now.') })] });
 }
 
 // 我的閱讀 for one region: its bar, what it says, the outlets most opened.
@@ -62,25 +89,37 @@ function mine(region) {
   ]);
 }
 
+// 媒體's line under its title: how many outlets stand on each line.
+export function outletsLine() {
+  const all = rated();
+  const n = r => all.filter(o => o.region === r).length;
+  return W(`台灣 ${n('tw')} 家 · 國際 ${n('intl')} 家`, `${n('tw')} Taiwan · ${n('intl')} world outlets`);
+}
+
+// (我的閱讀's hero: the app's violet made deep, as a lead story's topic is,
+// so the sides' bar and counts read on it: news.css .nw-mine-card.)
+const MINE_DEEP = '#40385b';
 export function renderOutlets(box) {
   const tw = mine('tw');
   const intl = mine('intl');
+  const by = countsOf(state.page);
   // 我的追蹤: what's followed in a line, the sheet a tap away.
   const follows = followsOf(state.log);
   const names = follows.map(followName);
   const followRow = list([cell({ icon: kitUI.icons?.star || null, title: W('我的追蹤', 'Following'), sub: names.length ? names.slice(0, 6).join(W('、', ', ')) : W('人物、主題、媒體', 'People, topics, outlets'), chevron: true, onClick: openFollows })]);
   const reading = section(W('我的閱讀', 'Your reading'), [
     tw || intl
-      ? h('div', { class: 'q-focus nw-mine-card' }, [h('p', { class: 'nw-mine-lede', text: W('近 30 天你點開的新聞，依媒體的位置', 'What you opened in 30 days, by where each outlet stands') }), tw, intl])
-      : empty({ icon: 'chart', title: W('還沒點開過新聞', 'Nothing opened yet'), body: W('點開任何一則標題，這裡就算出你讀的多半是哪一邊的媒體。只存在你的 Orbit Pass。', 'Open any headline and this shows which side’s outlets you mostly read. Kept only on your Orbit Pass.') }),
+      ? h('div', { class: 'q-focus nw-mine-card', style: kitUI.heroStyle?.(MINE_DEEP) || null }, [h('p', { class: 'nw-mine-lede', text: W('近 30 天你點開的新聞，依媒體的位置', 'What you opened in 30 days, by where each outlet stands') }), tw, intl])
+      : empty({ art: 'news-reading', icon: 'chart', title: W('還沒點開過新聞', 'Nothing opened yet'), body: W('點開任何一則標題，這裡就算出你讀的多半是哪一邊的媒體。只存在你的 Orbit Pass。', 'Open any headline and this shows which side’s outlets you mostly read. Kept only on your Orbit Pass.') }),
     followRow
   ]);
+  const sports = sportsTile(by);
   const parts = [
     reading,
-    section(W('台灣媒體', 'Taiwan’s outlets'), [h('p', { class: 'nw-lede', text: W('藍綠的位置依學術研究；各家在統獨上的位置也一樣排。', 'Placed blue–green by published research; each stands the same way on unification–independence.') }), places(TW_PLACES)]),
-    section(W('國際媒體', 'World outlets'), [h('p', { class: 'nw-lede', text: W('左右的位置依 AllSides Media Bias Ratings™；AllSides 沒評過的，依 Media Bias/Fact Check。', 'Left and right as rated by AllSides Media Bias Ratings™; where AllSides has none, by Media Bias/Fact Check.') }), places(INTL_PLACES)]),
-    sportsCard() ? section(W('運動媒體', 'Sports outlets'), [h('div', { class: 'nw-places' }, [sportsCard()])]) : null,
-    h('p', { class: 'nw-foot', text: W('點一家看它的擁有者、位置和依據。位置說的是一家媒體整體的傾向，不是每一篇報導。兩邊的媒體家數不一樣多，每則新聞的長條已按家數拉平。', 'Tap one for its owner, place and why. A place is an outlet’s lean as a whole, not each report’s. The two ends have different numbers of outlets; each story’s bar weighs them evenly.') })
+    section(W('台灣媒體', 'Taiwan’s outlets'), [h('p', { class: 'nw-lede', text: W('藍綠的位置依學術研究；各家在統獨上的位置也一樣排。', 'Placed blue–green by published research; each stands the same way on unification–independence.') }), placeTiles(TW_PLACES, by)]),
+    section(W('國際媒體', 'World outlets'), [h('p', { class: 'nw-lede', text: W('左右的位置依 AllSides Media Bias Ratings™；AllSides 沒評過的，依 Media Bias/Fact Check。', 'Left and right as rated by AllSides Media Bias Ratings™; where AllSides has none, by Media Bias/Fact Check.') }), placeTiles(INTL_PLACES, by)]),
+    sports ? section(W('運動', 'Sports'), [sports]) : null,
+    h('p', { class: 'nw-foot', text: W('點一個位置看那裡的媒體，再點一家看它的擁有者、位置和依據。位置說的是一家媒體整體的傾向，不是每一篇報導。兩邊的媒體家數不一樣多，每則新聞的長條已按家數拉平。', 'Tap a place for its outlets, then one for its owner, place and why. A place is an outlet’s lean as a whole, not each report’s. The two ends have different numbers of outlets; each story’s bar weighs them evenly.') })
   ];
   box.replaceChildren(h('div', { class: 'q-flow nw-flow' }, parts));
   kitUI.flowColumns(box);
