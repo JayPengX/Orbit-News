@@ -70,13 +70,12 @@ const leadsOf = (tw, intl, live = []) => {
   for (let i = 3, j = 2; i < tw.length || j < intl.length; i++, j++) rest.push(tw[i], intl[j]);
   return [...first, ...oneASaga(rest, first, zhOf)].slice(0, 5);
 };
-// The line under a tab's title (DESIGN §1: facts only). 頭條: today as a
-// front page dates itself and how many stories, 12月23日 週三 · 62 則;
+// The line under a tab's title (DESIGN §1: facts only). 頭條: Taiwan's today
+// as every header tells it (the kit's, 週三 12/23) and how many stories;
 // 台灣 and 國際: how many, and when they were gathered.
 export function topLine() {
-  const day = new Date().toLocaleDateString(en ? 'en-GB' : 'zh-TW', { month: en ? 'short' : 'long', day: 'numeric', weekday: 'short' });
   const n = (state.page?.tw?.length || 0) + (state.page?.intl?.length || 0);
-  return n ? `${day} · ${W(`${n} 則`, `${n} stories`)}` : day;
+  return [kitUI.dayLine?.(), n ? W(`${n} 則`, `${n} stories`) : ''].filter(Boolean).join(' · ');
 }
 export function regionLine(region) {
   const n = state.page?.[region]?.length || 0;
