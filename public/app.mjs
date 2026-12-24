@@ -222,8 +222,6 @@ function render({ ifChanged = false } = {}) {
   if (ifChanged && box.dataset.drawn === String(stamp)) return;
   box.dataset.drawn = String(stamp);
   readWaiting = false;
-  // (The app's glow unless the tab sets its hero's: a lead story's topic.)
-  kitUI.setGlow?.(null);
   VIEWS[state.tab](box);
   // Every tab opens on its title and a line of facts, 頭條's over its search
   // (the title stays put as a swipe moves the list under it).

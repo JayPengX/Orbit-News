@@ -251,8 +251,7 @@ export function clipCard(entry, onPlay) {
   ]);
 }
 
-// A topic's colour, one a topic everywhere (DESIGN §3): its own, for the glow
-// and its mark, and the deep, low twin its lead story stands on as a hero, so
+// A topic's colour, one a topic everywhere (DESIGN §3): its own, for its mark, and the deep, low twin its lead story stands on as a hero, so
 // the sides' bar and counts read on it (each side's light tint over 4.6:1,
 // news.css .nw-lead). No topic: the app's violet. Never a side's green, blue
 // or red for a topic sides take (Orbit 2 round two, Jay 12-22).

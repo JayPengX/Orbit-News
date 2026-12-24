@@ -12,7 +12,7 @@ import { balanceOf, leanOf, followKey, followsOf, sunk } from '../lib/reading.mj
 import { followFinds, followedOf, lifted, missedOf } from '../lib/follows.mjs';
 import { followPill, openFollows, followName } from './follows.mjs';
 import { dayBrief, itemOf } from '../lib/brief.mjs';
-import { storyList, briefList, storyCards, clipCard, leadCard, carousel, builtLine, bar, topicColor } from './parts.mjs';
+import { storyList, briefList, storyCards, clipCard, leadCard, carousel, builtLine, bar } from './parts.mjs';
 import { openStory } from './story.mjs';
 import { withSearch } from './search.mjs';
 import { renderVideo, videoStories } from './video.mjs';
@@ -159,8 +159,6 @@ export function renderTop(box) {
   // (Under 搜尋's field, kept in place: views/search.mjs.)
   withSearch(box, [hero, h('div', { class: 'q-flow nw-flow' }, parts.filter(Boolean)), builtLine(state.page)]);
   kitUI.flowColumns(box);
-  // (The glow in the first lead story's topic colour: its hero's.)
-  kitUI.setGlow?.(leads[0] ? topicColor(leads[0]) : null);
 }
 
 // 今天五則, the day's: the five kept since the first look after 7:00 (on
@@ -229,7 +227,6 @@ export function renderRegion(box, region) {
   showTab(chips);
   // (影音: the stories told by their clips, views/video.mjs; drawn each time, a clip may be playing.)
   if (topic === 'video') {
-    kitUI.setGlow?.(null);
     return renderVideo(box, region, storiesOf(region), { chips, foot: builtLine(state.page) });
   }
   // (Each topic's list kept as drawn: going back to one shows the very same
@@ -237,8 +234,6 @@ export function renderRegion(box, region) {
   // "switching between type of news is laggy", pictures flashing). Drawn anew
   // only when the stories, the reading or what's shown changed.)
   const body = bodyOf(region, topic);
-  // (The glow in its lead story's topic colour: its hero's.)
-  kitUI.setGlow?.(body.dataset.glow || null);
   // (The row of topics left in place, where it was scrolled: only the list under it changes.)
   if (chips.parentNode === box) {
     for (const n of [...box.children]) if (n !== chips && n !== body) n.remove();
@@ -310,7 +305,7 @@ function regionBody(region, topic, stories) {
   if (topic === 'sport' && kitSport.leagueOf && all.length) {
     const follow = h('div', { class: 'nw-topic-follow' }, [followPill(followKey('t', topic), { label: W(`追蹤${name(topic)}`, `Follow ${name(topic)}`) })]);
     const lead = all.slice(0, 3).find(s => s.img) || all[0];
-    return h('div', { class: 'nw-region', 'data-glow': topicColor(lead) }, [
+    return h('div', { class: 'nw-region' }, [
       follow,
       lead ? h('div', { class: 'nw-region-lead' }, [leadCard(lead, open, { list: all })]) : null,
       ...byLeague(all.filter(s => s !== lead)),
@@ -336,7 +331,7 @@ function regionBody(region, topic, stories) {
     state.shown[region] = upto;
     pageOn(list, pager, storyListIn(all.slice(from, upto).filter(s => s !== lead), all), all.length - upto, () => pastPart(region, topic));
   } }) : null;
-  return h('div', { class: 'nw-region', 'data-glow': lead ? topicColor(lead) : null }, [
+  return h('div', { class: 'nw-region' }, [
     follow,
     lead ? h('div', { class: 'nw-region-lead' }, [leadCard(lead, open, { list: all })]) : null,
     list,
