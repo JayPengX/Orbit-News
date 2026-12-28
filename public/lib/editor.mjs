@@ -7,7 +7,7 @@
 // builds until the desk has it (its `ai`), and put on the story's sheet if it's open.
 import { workerJson } from '#kit/orbit.mjs';
 import { state } from '../shell.mjs';
-import { titleOf } from './lines.mjs';
+import { titleOf, zhReader } from './lines.mjs';
 
 // (Four an ask, three asks out at once: each answer back in a few seconds, the screen's top
 // first, and a fast scroll waits for one to come back.)
@@ -33,7 +33,10 @@ const nodes = sel => globalThis.document?.querySelectorAll(sel) || [];
 const noteOf = e => ({ t: e.t, p: e.p, ...(e.tz ? { tz: e.tz, pz: e.pz } : {}) });
 const storiesOf = page => [...(page?.tw || []), ...(page?.intl || [])];
 const storyOf = id => storiesOf(state.page).find(s => s.id === id);
-const needs = s => s && !s.ai && !got.has(s.id) && !tried.has(s.id);
+// (A world story read in Chinese whose note has no Chinese yet, one from before 12-28, asked for too.)
+const wantsZh = s => s.region === 'intl' && zhReader() && Boolean(s.ai) && !s.ai.tz;
+const needsNote = s => Boolean(s) && (!s.ai || wantsZh(s));
+const needs = s => s && (!s.ai || wantsZh(s)) && !got.has(s.id) && !tried.has(s.id);
 // (A test's page, the kit's 測試工具 or the showcase's demo: nothing asked of the Worker.)
 const quiet = () => Boolean(globalThis.ORBIT_TEST?.flags && Object.values(globalThis.ORBIT_TEST.flags).some(Boolean)) || Boolean(globalThis.__DEMO);
 
@@ -41,7 +44,7 @@ const quiet = () => Boolean(globalThis.ORBIT_TEST?.flags && Object.values(global
 // one the editor called junk left off, as the desk's next build will.
 export function withNotes(page) {
   if (!page || !got.size) return page;
-  const put = list => (list || []).filter(s => !(got.get(s.id)?.x && !s.ai)).map(s => (!s.ai && got.get(s.id)?.t ? { ...s, ai: noteOf(got.get(s.id)) } : s));
+  const put = list => (list || []).filter(s => !(got.get(s.id)?.x && !s.ai)).map(s => ((!s.ai || (!s.ai.tz && got.get(s.id)?.tz)) && got.get(s.id)?.t ? { ...s, ai: noteOf(got.get(s.id)) } : s));
   return { ...page, tw: put(page.tw), intl: put(page.intl) };
 }
 
@@ -76,8 +79,8 @@ function land(id, e) {
   if (!e || (!e.x && !e.t)) return;
   got.set(id, e);
   const s = storyOf(id);
-  if (!s || s.ai || e.x) return;
-  const old = s.title;
+  if (!s || e.x || (s.ai && !(wantsZh(s) && e.tz))) return;
+  const old = titleOf(s).text;
   s.ai = noteOf(e);
   const shown = titleOf(s);
   for (const el of nodes(`[data-story="${esc(id)}"] :is(${TITLES})`)) {
@@ -93,7 +96,7 @@ function land(id, e) {
 }
 function pending(id, on) {
   const q = esc(id);
-  for (const el of nodes(`[data-story="${q}"], [data-sheet-story="${q}"]`)) el.classList.toggle('nw-editing', on && !storyOf(id)?.ai);
+  for (const el of nodes(`[data-story="${q}"], [data-sheet-story="${q}"]`)) el.classList.toggle('nw-editing', on && needsNote(storyOf(id)));
 }
 
 // The rows of a list just drawn: each, as it comes near the screen, asked for if it needs a

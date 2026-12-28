@@ -119,8 +119,9 @@ export function noteCame(story) {
   const shown = titleOf(story);
   if (title && title.textContent !== shown.text) ((title.textContent = shown.text), title.setAttribute('lang', shown.lang), fade(title));
   const points = pointsList(story);
-  if (!points || body.querySelector('.nw-story-text .nw-points')) return;
-  const sum = body.querySelector('.nw-story-text > .nw-sum');
+  if (!points) return;
+  // (The outlet's summary, or the English points of a world story now read in Chinese.)
+  const sum = body.querySelector('.nw-story-text > .nw-points, .nw-story-text > .nw-sum');
   if (sum) sum.replaceWith(points);
   else title?.after(points);
   fade(points);
@@ -181,7 +182,7 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
     body.replaceChildren(...storyParts(s, opts));
     // (No note yet: the editor asked, its headline and points put in when they come, noteCame.)
     body.dataset.sheetStory = s.id;
-    if (!s.ai) askNote([s.id]);
+    askNote([s.id]);
     sh.el.setAttribute('aria-label', shownTitle(s).text);
     foot?.paint(i);
     requestAnimationFrame(measure);

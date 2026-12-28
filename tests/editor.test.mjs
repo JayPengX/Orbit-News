@@ -100,3 +100,26 @@ test('a world story in Chinese for a Chinese reader, in English for an English o
     globalThis.document = was;
   }
 });
+
+test('a world story with an English note only is asked for its Chinese, for a Chinese reader only', async () => {
+  const { state } = await import('../public/shell.mjs');
+  const ed = await import('../public/lib/editor.mjs');
+  const w = id => ({ ...raw, id, region: 'intl', title: `T${id}`, ai: { t: `E${id}`, p: ['e'] } });
+  state.page = { built: 9, tw: [], intl: [w('zh1'), w('en1')] };
+  const sent = [];
+  ed.io.send = async ids => (sent.push(ids), { edits: Object.fromEntries(ids.map(id => [id, { t: `E${id}`, p: ['e'], tz: `中${id}`, pz: ['中'] }])) });
+  const was = globalThis.document;
+  try {
+    globalThis.document = { documentElement: { lang: 'en' }, querySelectorAll: () => [] };
+    ed.ask(['en1']);
+    await new Promise(r => setTimeout(r, 10));
+    assert.equal(sent.length, 0, 'an English reader has the English');
+    globalThis.document = { documentElement: { lang: 'zh-Hant' }, querySelectorAll: () => [] };
+    ed.ask(['zh1']);
+    await new Promise(r => setTimeout(r, 10));
+    assert.deepEqual(sent, [['zh1']]);
+    assert.equal(titleOf(state.page.intl[0]).text, '中zh1');
+  } finally {
+    globalThis.document = was;
+  }
+});
