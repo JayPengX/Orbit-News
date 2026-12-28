@@ -857,3 +857,16 @@ html[data-app] .nw-mine-card.q-focus {
   .nw-unavailable p { margin: 0; max-width: none; }
   .nw-unavailable .q-btn { grid-area: 1 / 3 / 3 / 4; margin: 0; }
 }
+
+/* The editor's headline on its way (lib/editor.mjs): the outlets' own pulses faintly; the
+   editor's fades in over it in place, nothing moved. */
+.nw-editing :is(.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title),
+.nw-story.nw-editing .nw-story-title { animation: nw-editing 1.6s ease-in-out infinite; }
+@keyframes nw-editing { 50% { opacity: .55; } }
+.nw-fade-in { animation: nw-fade-in .45s ease-out; }
+@keyframes nw-fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .nw-editing :is(.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title),
+  .nw-story.nw-editing .nw-story-title { animation: none; opacity: .7; }
+  .nw-fade-in { animation: none; }
+}

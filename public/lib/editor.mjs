@@ -1,0 +1,120 @@
+// Orbit News' editor as someone reads (Orbit-Core builders/news-edit.js editOnOpen, the
+// proxy's POST /news-edit; Jay 12-28: "一個月125有點貴 … 我其實不常上去", it had written
+// every half hour whether anyone looked). The stories on screen that have no note yet are
+// asked for, the top first, eight an ask, as the page draws and as rows scroll near; the
+// outlets' own headline shows meanwhile, faintly pulsing, and the editor's fades in over it
+// in place (nothing redrawn, the page never jumps). What came is kept for the page's next
+// builds until the desk has it (its `ai`), and put on the story's sheet if it's open.
+import { workerJson } from '#kit/orbit.mjs';
+import { state } from '../shell.mjs';
+
+export const ASK_MOST = 8;
+// (Two asks out at once at most: a fast scroll waits for one to come back.)
+const ASKS_AT_ONCE = 2;
+// A row this near the screen's bottom counts as on it (asked a little ahead of the finger).
+const AHEAD = '0px 0px 400px 0px';
+const TITLES = '.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title';
+
+const got = new Map(); // id → { t, p } | { x: 1 }: written since the page was built
+const asking = new Set();
+const tried = new Set(); // (asked once this session: a story the editor couldn't write isn't asked again and again)
+const queue = [];
+let out = 0;
+let onNote = () => {};
+// (The ask itself: the proxy's, signed with the app's session; a test's stand-in.)
+export const io = { send: ids => workerJson('/news-edit', 'v=1', { body: JSON.stringify({ ids }), timeout: 30_000 }) };
+
+// (The page's nodes; none where there's no page, a test's.)
+const esc = id => (globalThis.CSS?.escape ? CSS.escape(id) : String(id).replace(/["\\]/g, '\\$&'));
+const nodes = sel => globalThis.document?.querySelectorAll(sel) || [];
+const storiesOf = page => [...(page?.tw || []), ...(page?.intl || [])];
+const storyOf = id => storiesOf(state.page).find(s => s.id === id);
+const needs = s => s && !s.ai && !got.has(s.id) && !tried.has(s.id);
+// (A test's page, the kit's 測試工具 or the showcase's demo: nothing asked of the Worker.)
+const quiet = () => Boolean(globalThis.ORBIT_TEST?.flags && Object.values(globalThis.ORBIT_TEST.flags).some(Boolean)) || Boolean(globalThis.__DEMO);
+
+// The page as read, with the notes this phone has had since (a new build without them yet);
+// one the editor called junk left off, as the desk's next build will.
+export function withNotes(page) {
+  if (!page || !got.size) return page;
+  const put = list => (list || []).filter(s => !(got.get(s.id)?.x && !s.ai)).map(s => (!s.ai && got.get(s.id)?.t ? { ...s, ai: { t: got.get(s.id).t, p: got.get(s.id).p } } : s));
+  return { ...page, tw: put(page.tw), intl: put(page.intl) };
+}
+
+// `fn(story)`: a note has come for a story (the open sheet redrawn with its points).
+export const onEdited = fn => (onNote = fn);
+
+// The stories named that need a note, asked for (the first ASK_MOST of them now, the rest next).
+export function ask(ids) {
+  if (quiet()) return;
+  for (const id of ids) if (!queue.includes(id) && !asking.has(id) && needs(storyOf(id))) queue.push(id);
+  pump();
+}
+function pump() {
+  while (out < ASKS_AT_ONCE && queue.length) {
+    const ids = queue.splice(0, ASK_MOST).filter(id => needs(storyOf(id)));
+    if (!ids.length) continue;
+    ids.forEach(id => (asking.add(id), tried.add(id), pending(id, true)));
+    out++;
+    Promise.resolve(io.send(ids))
+      .then(res => Object.entries(res?.edits || {}).forEach(([id, e]) => land(id, e)))
+      .catch(() => {})
+      .finally(() => {
+        out--;
+        ids.forEach(id => (asking.delete(id), pending(id, false)));
+        pump();
+      });
+  }
+}
+
+// A note come: on the story, and over its headline wherever it's drawn, faded in.
+function land(id, e) {
+  if (!e || (!e.x && !e.t)) return;
+  got.set(id, e);
+  const s = storyOf(id);
+  if (!s || s.ai || e.x) return;
+  const old = s.title;
+  s.ai = { t: e.t, p: e.p };
+  for (const el of nodes(`[data-story="${esc(id)}"] :is(${TITLES})`)) {
+    // (Only a headline still the outlets' own: a clip's own title, a search's marked one, stay.)
+    if (el.textContent !== old) continue;
+    el.textContent = e.t;
+    el.classList.remove('nw-fade-in');
+    void el.offsetWidth;
+    el.classList.add('nw-fade-in');
+  }
+  onNote(s);
+}
+function pending(id, on) {
+  const q = esc(id);
+  for (const el of nodes(`[data-story="${q}"], [data-sheet-story="${q}"]`)) el.classList.toggle('nw-editing', on && !storyOf(id)?.ai);
+}
+
+// The rows of a list just drawn: each, as it comes near the screen, asked for if it needs a
+// note (the top ones at once: they're on it).
+let seen = null;
+export function watch(box) {
+  if (quiet() || !box) return;
+  seen?.disconnect();
+  const near = [];
+  let soon = 0;
+  const flush = () => {
+    soon = 0;
+    ask(near.splice(0));
+  };
+  seen = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(
+        entries => {
+          for (const en of entries) if (en.isIntersecting) (near.push(en.target.dataset.story), seen.unobserve(en.target));
+          if (near.length && !soon) soon = setTimeout(flush, 120);
+        },
+        { rootMargin: AHEAD }
+      )
+    : null;
+  const rows = [...box.querySelectorAll('[data-story]')];
+  for (const row of rows) {
+    if (asking.has(row.dataset.story)) row.classList.add('nw-editing');
+    if (needs(storyOf(row.dataset.story))) seen ? seen.observe(row) : near.push(row.dataset.story);
+  }
+  if (!seen && near.length) flush();
+}

@@ -32,3 +32,47 @@ test('搜尋 finds a story by the editor’s words', () => {
   assert.deepEqual(findStories([page], '國民黨候選人', ctx).map(f => f.story.id), ['a']);
   assert.deepEqual(findStories([page], '跑票', ctx).map(f => f.story.id), ['a']);
 });
+
+// 12-28, Jay: "一個月125有點貴 … 我其實不常上去": the editor writes only what's read
+// (Orbit-Core builders/news-edit.js editOnOpen): the rows on screen with no note asked,
+// eight an ask, the top first, each once; what comes put on the story and kept for the
+// page's next builds until the desk has it.
+test('the editor is asked for the stories on screen that have no note, and its notes kept on the page', async () => {
+  const { state } = await import('../public/shell.mjs');
+  const ed = await import('../public/lib/editor.mjs');
+  const story = (id, ai) => ({ ...raw, id, title: `標題${id}`, ...(ai ? { ai } : {}) });
+  state.page = { built: 1, tw: [story('a'), story('b', { t: '已有', p: ['x'] }), ...Array.from({ length: 10 }, (_, i) => story(`c${i}`)), story('j')], intl: [] };
+  const sent = [];
+  const came = [];
+  ed.onEdited(s => came.push(s.id));
+  ed.io.send = async ids => (sent.push(ids), { edits: Object.fromEntries(ids.map(id => [id, id === 'j' ? { x: 1 } : { t: `新${id}`, p: ['點'] }])) });
+  ed.ask(['a', 'b', 'nope', ...Array.from({ length: 10 }, (_, i) => `c${i}`), 'j']);
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(sent[0], ['a', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6'], 'the top eight first; b has its note, nope is no story');
+  assert.deepEqual(sent[1], ['c7', 'c8', 'c9', 'j']);
+  assert.deepEqual(state.page.tw[0].ai, { t: '新a', p: ['點'] }, 'put on the story at once');
+  assert.ok(came.includes('a') && !came.includes('j'));
+  // Asked again: nothing (each once).
+  ed.ask(['a', 'c0']);
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(sent.length, 2);
+  // The next build, before the desk has the notes: they're put on it, junk left off.
+  const next = ed.withNotes({ built: 2, tw: [story('a'), story('j'), story('c9', { t: '桌上的', p: [] })], intl: [] });
+  assert.deepEqual(next.tw.map(s => s.ai?.t), ['新a', '桌上的'], 'the desk’s own note wins; j is junk');
+});
+
+test('a showcase demo or the 測試工具 asks the Worker nothing', async () => {
+  const ed = await import('../public/lib/editor.mjs');
+  const { state } = await import('../public/shell.mjs');
+  state.page = { built: 3, tw: [{ ...raw, id: 'demo1' }], intl: [] };
+  const sent = [];
+  ed.io.send = async ids => (sent.push(ids), {});
+  globalThis.__DEMO = true;
+  ed.ask(['demo1']);
+  delete globalThis.__DEMO;
+  globalThis.ORBIT_TEST = { flags: { newsEmpty: true } };
+  ed.ask(['demo1']);
+  delete globalThis.ORBIT_TEST;
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(sent.length, 0);
+});

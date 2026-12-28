@@ -16,6 +16,7 @@ import { sized } from '../lib/pics.mjs';
 import { bar, marks, clipCard, playMark, shownTitle, shownSum, said, storyList, followedFirst, followsOutlet, followMark, titleSpan } from './parts.mjs';
 import { itemOf } from '../lib/brief.mjs';
 import { pointsOf } from '../lib/lines.mjs';
+import { ask as askNote } from '../lib/editor.mjs';
 import { aiNote } from '#kit/ai.mjs';
 
 // A YouTube clip in YouTube's own player (its privacy-enhanced address:
@@ -107,6 +108,22 @@ const sumSaid = story => {
 };
 
 let shown = null;
+// The editor's note come while the story's sheet is open (lib/editor.mjs): its headline and
+// points faded in over the outlets' own, in place.
+export function noteCame(story) {
+  const body = document.querySelector(`dialog.q-sheet[open] .nw-story[data-sheet-story="${CSS.escape(story.id)}"]`);
+  if (!body || !story.ai) return;
+  body.classList.remove('nw-editing');
+  const fade = el => (el.classList.remove('nw-fade-in'), void el.offsetWidth, el.classList.add('nw-fade-in'));
+  const title = body.querySelector('.nw-story-title');
+  if (title && title.textContent !== story.ai.t) ((title.textContent = story.ai.t), fade(title));
+  const points = pointsList(story);
+  if (!points || body.querySelector('.nw-story-text .nw-points')) return;
+  const sum = body.querySelector('.nw-story-text > .nw-sum');
+  if (sum) sum.replaceWith(points);
+  else title?.after(points);
+  fade(points);
+}
 // A story's sheet. `clip`: a YouTube id to play at its head at once; `list`:
 // the stories it was opened from, in their order (else its region's page).
 export function openStory(id, { clip = '', list = null, via = '', start = 0, goesOn = false } = {}) {
@@ -161,6 +178,9 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
     // (Read: its row quieter once the sheet closes; big news since, 新進展.)
     hooks.opened(s);
     body.replaceChildren(...storyParts(s, opts));
+    // (No note yet: the editor asked, its headline and points put in when they come, noteCame.)
+    body.dataset.sheetStory = s.id;
+    if (!s.ai) askNote([s.id]);
     sh.el.setAttribute('aria-label', shownTitle(s).text);
     foot?.paint(i);
     requestAnimationFrame(measure);

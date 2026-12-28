@@ -22,10 +22,13 @@ import { cleanPage, hasStories } from './lib/stories.mjs';
 import { decodeLog, encodeLog, mergeLogs, trimLog, addRead, markRead, markDeep, setFollow } from './lib/reading.mjs';
 import { renderTop, renderRegion, keptLists, topLine, regionLine } from './views/lists.mjs';
 import { renderOutlets, outletsLine } from './views/outlets.mjs';
-import { openStory } from './views/story.mjs';
+import { openStory, noteCame } from './views/story.mjs';
 import { stopVideo, videoPlaying } from './views/video.mjs';
 import { searchFor } from './views/search.mjs';
 import { testPage, testFlags } from './lib/testing.mjs';
+import { withNotes, watch as watchNotes, onEdited } from './lib/editor.mjs';
+// (A note come while its story's sheet is open: put in there too.)
+onEdited(noteCame);
 
 document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
 const $ = id => document.getElementById(id);
@@ -174,7 +177,8 @@ function load({ fresh = false } = {}) {
       const clean = cleanPage(raw);
       // (Nothing to show is a failed read: the stories already up stay.)
       if (!clean.tw.length && !clean.intl.length) throw new Error('no stories');
-      const page = testPage(clean);
+      // (The editor's notes this phone has had since the desk's last build: lib/editor.mjs.)
+      const page = withNotes(testPage(clean));
       const changed = page.built !== state.page?.built;
       state.page = page;
       state.failed = false;
@@ -223,6 +227,8 @@ function render({ ifChanged = false } = {}) {
   box.dataset.drawn = String(stamp);
   readWaiting = false;
   VIEWS[state.tab](box);
+  // (The editor asked for the rows on screen that have no note yet, as they come near.)
+  watchNotes(box);
   // Every tab opens on its title and a line of facts, 頭條's over its search
   // (the title stays put as a swipe moves the list under it).
   const title = kitUI.navTitle(TITLES[state.tab], { line: state.page ? LINES[state.tab]() : '' });
