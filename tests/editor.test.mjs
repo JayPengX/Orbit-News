@@ -48,14 +48,16 @@ test('the editor is asked for the stories on screen that have no note, and its n
   ed.io.send = async ids => (sent.push(ids), { edits: Object.fromEntries(ids.map(id => [id, id === 'j' ? { x: 1 } : { t: `新${id}`, p: ['點'] }])) });
   ed.ask(['a', 'b', 'nope', ...Array.from({ length: 10 }, (_, i) => `c${i}`), 'j']);
   await new Promise(r => setTimeout(r, 10));
-  assert.deepEqual(sent[0], ['a', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6'], 'the top eight first; b has its note, nope is no story');
-  assert.deepEqual(sent[1], ['c7', 'c8', 'c9', 'j']);
+  assert.deepEqual(sent[0], ['a', 'c0', 'c1', 'c2'], 'the top four first; b has its note, nope is no story');
+  assert.deepEqual(sent.flat(), ['a', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'j']);
+  assert.ok(sent.every(ids => ids.length <= ed.ASK_MOST));
   assert.deepEqual(state.page.tw[0].ai, { t: '新a', p: ['點'] }, 'put on the story at once');
   assert.ok(came.includes('a') && !came.includes('j'));
   // Asked again: nothing (each once).
+  const asks = sent.length;
   ed.ask(['a', 'c0']);
   await new Promise(r => setTimeout(r, 10));
-  assert.equal(sent.length, 2);
+  assert.equal(sent.length, asks);
   // The next build, before the desk has the notes: they're put on it, junk left off.
   const next = ed.withNotes({ built: 2, tw: [story('a'), story('j'), story('c9', { t: '桌上的', p: [] })], intl: [] });
   assert.deepEqual(next.tw.map(s => s.ai?.t), ['新a', '桌上的'], 'the desk’s own note wins; j is junk');

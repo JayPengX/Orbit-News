@@ -1,16 +1,17 @@
 // Orbit News' editor as someone reads (Orbit-Core builders/news-edit.js editOnOpen, the
 // proxy's POST /news-edit; Jay 12-28: "一個月125有點貴 … 我其實不常上去", it had written
 // every half hour whether anyone looked). The stories on screen that have no note yet are
-// asked for, the top first, eight an ask, as the page draws and as rows scroll near; the
+// asked for, the top first, four an ask, as the page draws and as rows scroll near; the
 // outlets' own headline shows meanwhile, faintly pulsing, and the editor's fades in over it
 // in place (nothing redrawn, the page never jumps). What came is kept for the page's next
 // builds until the desk has it (its `ai`), and put on the story's sheet if it's open.
 import { workerJson } from '#kit/orbit.mjs';
 import { state } from '../shell.mjs';
 
-export const ASK_MOST = 8;
-// (Two asks out at once at most: a fast scroll waits for one to come back.)
-const ASKS_AT_ONCE = 2;
+// (Four an ask, three asks out at once: each answer back in a few seconds, the screen's top
+// first, and a fast scroll waits for one to come back.)
+export const ASK_MOST = 4;
+const ASKS_AT_ONCE = 3;
 // A row this near the screen's bottom counts as on it (asked a little ahead of the finger).
 const AHEAD = '0px 0px 400px 0px';
 const TITLES = '.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title';
