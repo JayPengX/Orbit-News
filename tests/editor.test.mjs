@@ -78,3 +78,25 @@ test('a showcase demo or the 測試工具 asks the Worker nothing', async () => 
   await new Promise(r => setTimeout(r, 10));
   assert.equal(sent.length, 0);
 });
+
+// 12-28, Jay "改成中文": a world story read in Chinese shows the editor's Chinese title and points;
+// read in English, its English as before; the outlets' own words stay theirs.
+test('a world story in Chinese for a Chinese reader, in English for an English one', () => {
+  const w = { ...raw, region: 'intl', title: 'Fire in Hokkaido', ai: { t: 'Fire in Hokkaido town kills 2', p: ['Two dead'], tz: '北海道小鎮火災2死', pz: ['2人死亡'] } };
+  const was = globalThis.document;
+  try {
+    globalThis.document = { documentElement: { lang: 'zh-Hant' } };
+    assert.deepEqual(titleOf(w), { text: '北海道小鎮火災2死', lang: 'zh-Hant' });
+    assert.deepEqual(pointsOf(w), ['2人死亡']);
+    assert.equal(lineOf(w), '2人死亡');
+    // (One written before 12-28, no Chinese yet: its English.)
+    assert.equal(titleOf({ ...w, ai: { t: 'Old', p: ['x'] } }).text, 'Old');
+    globalThis.document = { documentElement: { lang: 'en' } };
+    assert.deepEqual(titleOf(w), { text: 'Fire in Hokkaido town kills 2', lang: 'en' });
+    assert.deepEqual(pointsOf(w), ['Two dead']);
+    // (Taiwan's stories are the same in both.)
+    assert.equal(titleOf(edited).text, edited.ai.t);
+  } finally {
+    globalThis.document = was;
+  }
+});

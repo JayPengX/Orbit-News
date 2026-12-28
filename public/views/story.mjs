@@ -15,7 +15,7 @@ import { followPill, wordsKey } from './follows.mjs';
 import { sized } from '../lib/pics.mjs';
 import { bar, marks, clipCard, playMark, shownTitle, shownSum, said, storyList, followedFirst, followsOutlet, followMark, titleSpan } from './parts.mjs';
 import { itemOf } from '../lib/brief.mjs';
-import { pointsOf } from '../lib/lines.mjs';
+import { pointsOf, pointsLang, titleOf } from '../lib/lines.mjs';
 import { ask as askNote } from '../lib/editor.mjs';
 import { aiNote } from '#kit/ai.mjs';
 
@@ -94,7 +94,7 @@ export function player(clip, { start = 0, onTime = null, onEnd = null, count = t
 const pointsList = story => {
   const points = pointsOf(story);
   if (!points.length) return null;
-  const lang = story.region === 'intl' ? 'en' : 'zh-Hant';
+  const lang = pointsLang(story);
   return h('div', { class: 'nw-points' }, [
     h('ul', { lang }, points.map(p => h('li', { text: p }))),
     aiNote(W('Orbit AI 依各家標題整理', 'Orbit AI, from the outlets’ headlines'))
@@ -116,7 +116,8 @@ export function noteCame(story) {
   body.classList.remove('nw-editing');
   const fade = el => (el.classList.remove('nw-fade-in'), void el.offsetWidth, el.classList.add('nw-fade-in'));
   const title = body.querySelector('.nw-story-title');
-  if (title && title.textContent !== story.ai.t) ((title.textContent = story.ai.t), fade(title));
+  const shown = titleOf(story);
+  if (title && title.textContent !== shown.text) ((title.textContent = shown.text), title.setAttribute('lang', shown.lang), fade(title));
   const points = pointsList(story);
   if (!points || body.querySelector('.nw-story-text .nw-points')) return;
   const sum = body.querySelector('.nw-story-text > .nw-sum');

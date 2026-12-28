@@ -7,6 +7,7 @@
 // builds until the desk has it (its `ai`), and put on the story's sheet if it's open.
 import { workerJson } from '#kit/orbit.mjs';
 import { state } from '../shell.mjs';
+import { titleOf } from './lines.mjs';
 
 // (Four an ask, three asks out at once: each answer back in a few seconds, the screen's top
 // first, and a fast scroll waits for one to come back.)
@@ -28,6 +29,8 @@ export const io = { send: ids => workerJson('/news-edit', 'v=1', { body: JSON.st
 // (The page's nodes; none where there's no page, a test's.)
 const esc = id => (globalThis.CSS?.escape ? CSS.escape(id) : String(id).replace(/["\\]/g, '\\$&'));
 const nodes = sel => globalThis.document?.querySelectorAll(sel) || [];
+// (A note as the story carries it: a world story's Chinese beside its English, 12-28.)
+const noteOf = e => ({ t: e.t, p: e.p, ...(e.tz ? { tz: e.tz, pz: e.pz } : {}) });
 const storiesOf = page => [...(page?.tw || []), ...(page?.intl || [])];
 const storyOf = id => storiesOf(state.page).find(s => s.id === id);
 const needs = s => s && !s.ai && !got.has(s.id) && !tried.has(s.id);
@@ -38,7 +41,7 @@ const quiet = () => Boolean(globalThis.ORBIT_TEST?.flags && Object.values(global
 // one the editor called junk left off, as the desk's next build will.
 export function withNotes(page) {
   if (!page || !got.size) return page;
-  const put = list => (list || []).filter(s => !(got.get(s.id)?.x && !s.ai)).map(s => (!s.ai && got.get(s.id)?.t ? { ...s, ai: { t: got.get(s.id).t, p: got.get(s.id).p } } : s));
+  const put = list => (list || []).filter(s => !(got.get(s.id)?.x && !s.ai)).map(s => (!s.ai && got.get(s.id)?.t ? { ...s, ai: noteOf(got.get(s.id)) } : s));
   return { ...page, tw: put(page.tw), intl: put(page.intl) };
 }
 
@@ -75,11 +78,13 @@ function land(id, e) {
   const s = storyOf(id);
   if (!s || s.ai || e.x) return;
   const old = s.title;
-  s.ai = { t: e.t, p: e.p };
+  s.ai = noteOf(e);
+  const shown = titleOf(s);
   for (const el of nodes(`[data-story="${esc(id)}"] :is(${TITLES})`)) {
     // (Only a headline still the outlets' own: a clip's own title, a search's marked one, stay.)
     if (el.textContent !== old) continue;
-    el.textContent = e.t;
+    el.textContent = shown.text;
+    el.setAttribute('lang', shown.lang);
     el.classList.remove('nw-fade-in');
     void el.offsetWidth;
     el.classList.add('nw-fade-in');

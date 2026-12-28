@@ -4,7 +4,7 @@
 import { h } from '#kit/ui.mjs';
 import * as kitUI from '#kit/ui.mjs';
 import { W, en, hooks, state, sideText, sideFull, ago, agoBrief, outletName, outletMark, topicName, readMark, isFollowing } from '../shell.mjs';
-import { titleOf, lineOf } from '../lib/lines.mjs';
+import { titleOf, lineOf, pointsOf, pointsLang } from '../lib/lines.mjs';
 import { barOf, daysOf, outletsOf, sidesTaken, stateMedia, picturesOf, isLive } from '../lib/stories.mjs';
 import { sized, fallback } from '../lib/pics.mjs';
 
@@ -111,7 +111,12 @@ export const shownTitle = story => titleOf(story);
 export const shownSum = story => ({ text: story.sum || '', lang: story.region === 'intl' ? 'en' : 'zh-Hant' });
 export const said = (tag, attrs, src) => h(tag, attrs, [src]);
 export const ownWords = (tag, attrs, src, story) => h(tag, { ...attrs, lang: attrs.lang || (story?.region === 'intl' ? 'en' : 'zh-Hant'), text: src });
-export const titleSpan = (story, cls, tag = 'span') => ownWords(tag, { class: cls }, titleOf(story).text, story);
+export const titleSpan = (story, cls, tag = 'span') => {
+  const t = titleOf(story);
+  return ownWords(tag, { class: cls, lang: t.lang }, t.text, story);
+};
+// (The one line's language: a Chinese point's, a world story read in Chinese, 12-28.)
+export const lineLang = story => (pointsOf(story).length ? pointsLang(story) : story?.region === 'intl' ? 'en' : 'zh-Hant');
 
 // 快訊: a breaking story's mark before its kicker (a red dot that pulses).
 export const liveTag = story => (isLive(story, state.page?.built) ? h('b', { class: 'nw-live-tag', text: W('快訊', 'Breaking') }) : null);
@@ -281,7 +286,7 @@ export function leadCard(story, onOpen, { list = null, eager = true } = {}) {
     h('span', { class: 'nw-lead-body' }, [
       kickerOf(story, about, mine ? mineTag(mine) : null),
       titleSpan(story, 'nw-lead-title'),
-      lineOf(story) ? ownWords('span', { class: 'nw-lead-sum' }, lineOf(story), story) : null,
+      lineOf(story) ? ownWords('span', { class: 'nw-lead-sum', lang: lineLang(story) }, lineOf(story), story) : null,
       h('span', { class: 'nw-lead-gap', 'aria-hidden': 'true' }),
       sidesTaken(story) ? h('span', { class: 'nw-lead-bar' }, [bar(story, { big: true }), counts(story, { full: true })]) : null,
       coverage(story, { bar: false }),
