@@ -108,6 +108,7 @@ const sumSaid = story => {
 };
 
 let shown = null;
+const docked = s => Boolean(s?.el?.classList.contains('q-docked'));
 // The editor's note come while the story's sheet is open (lib/editor.mjs): its headline and
 // points faded in over the outlets' own, in place.
 export function noteCame(story) {
@@ -143,7 +144,8 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
   id = story.id;
   // (What's opened teaches 今天五則: from it, or from anywhere else.)
   state.fb?.picked?.('news', itemOf(story), Date.now(), { from: via === 'brief' ? 'list' : 'elsewhere' });
-  shown?.close?.();
+  // (One beside the list: the next one takes its place, or opens over it from inside.)
+  if (!docked(shown)) shown?.close?.();
   const from = (list?.length ? list : state.page?.[story.region] || []).filter(Boolean);
   const order = from.some(s => s.id === id) ? from : [story];
   let at = order.findIndex(s => s.id === id);
@@ -155,14 +157,19 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
   const was = page?.scrollTop || 0;
   // (Full height, side to side: nothing of the page behind showing down its
   // edges, Jay 11-14: "the edge is the thing behind the sheet".)
-  const sh = sheet({ title: regionName(story.region), cls: 'q-sheet-wide nw-story-sheet', detent: 'large', body: [body], foot, label: shownTitle(story).text, onClose: () => {
-      shown = null;
+  const sh = sheet({ title: regionName(story.region), cls: 'q-sheet-wide nw-story-sheet', detent: 'large', beside: true, body: [body], foot, label: shownTitle(story).text, onClose: () => {
+      // (Another story in its place, or under it: the page is theirs now.)
+      if (shown !== sh) return;
+      shown = [...document.querySelectorAll('dialog.nw-story-sheet.q-docked[open]')].map(d => d.__nwSheet).filter(s => s && s !== sh).pop() || null;
+      if (shown) return;
       // (The link's #s= let go: the same link opens it again.)
       if (/^#s=/.test(location.hash)) history.replaceState(history.state, '', `#${state.tab}`);
       // Closed (a swipe down, ✕): the list just where it was (Jay 11-13: a
       // swipe off "will scroll back to the top", iPhone's Safari redrawing
       // the list under a sheet). After the redraw the close brings
       // (app.mjs quietRefresh); stepped on to another story, its row in view.
+      // (Beside the list, the list never moved: left where the reader has it.)
+      if (docked(sh)) return;
       setTimeout(() => requestAnimationFrame(() => keepPlace(page, was, order[at]?.id !== id && order[at]?.id)));
     } });
   // Reading position belongs to this story, not the page behind the sheet.
@@ -174,6 +181,7 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
   sh.el.addEventListener('scroll', measure, {passive:true});
   sh.el.addEventListener('load', measure, true);
   shown = sh;
+  sh.el.__nwSheet = sh;
   const draw = (i, opts = {}) => {
     at = i;
     const s = order[i];

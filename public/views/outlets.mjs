@@ -8,7 +8,7 @@ import { h, section, sheet, list, cell, empty } from '#kit/ui.mjs';
 import * as kitUI from '#kit/ui.mjs';
 import * as kitNews from '#kit/news-outlets.mjs';
 import { OUTLETS, BASIS, placeWord, outletOf } from '#kit/news-outlets.mjs';
-import { state, W, lang, en, today, outletName, outletMark, sideFull, regionName, isFollowing } from '../shell.mjs';
+import { state, W, lang, en, today, outletName, outletMark, sideFull, regionName, isFollowing, onBoard } from '../shell.mjs';
 import { balanceOf, leanOf } from '../lib/reading.mjs';
 import { storiesWith } from '../lib/stories.mjs';
 import { bar, storyList, counts } from './parts.mjs';
@@ -118,8 +118,12 @@ export function renderOutlets(box) {
     sports ? section(W('運動', 'Sports'), [sports]) : null,
     h('p', { class: 'nw-foot', text: W('點一個位置看那裡的媒體，再點一家看它的擁有者、位置和依據。位置說的是一家媒體整體的傾向，不是每一篇報導。兩邊的媒體家數不一樣多，每則新聞的長條已按家數拉平。', 'Tap a place for its outlets, then one for its owner, place and why. A place is an outlet’s lean as a whole, not each report’s. The two ends have different numbers of outlets; each story’s bar weighs them evenly.') })
   ];
-  box.replaceChildren(h('div', { class: 'q-flow nw-flow' }, parts));
-  kitUI.flowColumns(box);
+  const page = h('div', { class: 'q-flow nw-flow' }, onBoard() ? [] : parts);
+  box.replaceChildren(page);
+  if (!onBoard()) return kitUI.flowColumns(box);
+  page.className = 'q-board nw-board';
+  const [read, tws, intls, sport, foot] = parts;
+  kitUI.board({ phone: parts.filter(Boolean), cols3: [[read, foot], [tws, sport], [intls]], cols2: [[read, tws], [intls, sport, foot]] }, page);
 }
 
 // One outlet's sheet.

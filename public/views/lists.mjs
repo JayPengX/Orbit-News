@@ -6,7 +6,7 @@ import { h, section, empty, moreToggle } from '#kit/ui.mjs';
 import * as kitUI from '#kit/ui.mjs';
 import * as kitNews from '#kit/news-outlets.mjs';
 import * as kitSport from '../lib/leagues.mjs';
-import { state, hooks, W, en, sideFull, regionName, today, topicName, openOut, outletName, wordName } from '../shell.mjs';
+import { state, hooks, W, en, sideFull, regionName, today, topicName, openOut, outletName, wordName, onBoard } from '../shell.mjs';
 import { liveOf, oneASaga, worldZh, onTopic, topicsIn, clipsOf, asTopic, TAB_MIN, isLive, steady } from '../lib/stories.mjs';
 import { balanceOf, leanOf, followKey, followsOf, sunk } from '../lib/reading.mjs';
 import { followFinds, followedOf, lifted, missedOf } from '../lib/follows.mjs';
@@ -127,6 +127,7 @@ export function renderTop(box) {
   // from 7:00; lib/brief.mjs), each story once on the page.
   const brief = briefNow(theirs, seen);
   for (const x of brief) seen.add(x.story.id);
+  const board = onBoard();
   const clips = clipsOf([...tw.slice(0, 40), ...intl.slice(0, 20)], 12);
   const world = oneASaga(intl.filter(s => !seen.has(s.id)), [...leads, ...top], zhOf).slice(0, 5);
   // Each topic's most important not shown above, three at a time (國際's
@@ -136,15 +137,17 @@ export function renderTop(box) {
     .map(t => [t, t === 'sport' ? bothSides(tw, intl, s => s.topics?.[0] === t && !seen.has(s.id)) : tw.filter(s => s.topics?.[0] === t && !seen.has(s.id))])
     .filter(([, list]) => list.length >= 2);
   const topics = topicLists.map(([t, list]) =>
-      section(topicName(t, 'tw'), [storyList(list.slice(0, 3), s => open(s, list)), more(W(`更多${topicName(t, 'tw')}新聞`, `More ${topicName(t, 'tw').toLowerCase()}`), go('tw', t))], { cls: 'nw-topic-sec' })
+      section(topicName(t, 'tw'), [withMore(storyList(list.slice(0, board ? 6 : 3), s => open(s, list)), 3), more(W(`更多${topicName(t, 'tw')}新聞`, `More ${topicName(t, 'tw').toLowerCase()}`), go('tw', t))], { cls: 'nw-topic-sec' })
     );
   const mine = balanceOf(state.log, 'tw', today());
   for (const [, list] of topicLists) for (const s of list.slice(0, 3)) seen.add(s.id);
   // 你可能錯過: what the side they mostly read leaves out (lib/follows.mjs missedOf).
   const missed = missedOf(state.page, state.log, today(), { skip: seen });
+  // (Wide: the first lead two columns across, the others in a list beside it, none out of sight.)
+  const front = board && leads.length > 1 ? h('div', { class: 'q-board nw-board' }) : null;
   const hero = h('div', { class: 'nw-front' }, [
     followLine(),
-    leads.length ? carousel(leads, open) : null,
+    front || (leads.length ? carousel(leads, open) : null),
     top.length ? section(W('要聞', 'Top stories'), [storyCards(top, open)], { cls: 'nw-top-sec' }) : null,
     clips.length ? section(W('影音', 'Video'), [kitUI.rail(clips.map(c => clipCard(c, play))), more(W('看影音新聞', 'Watch the news'), go('tw', 'video'))], { cls: 'nw-clips-sec' }) : null
   ]);
@@ -152,13 +155,30 @@ export function renderTop(box) {
     brief.length
       ? section(W('今天五則', 'Today’s five'), [briefList(brief, (s, list) => openStory(s.id, { list, via: 'brief' })), h('p', { class: 'nw-foot', text: W('頭條之外再五則，你常點開的主題排前面，每天早上 7 點換。', 'Five past the headlines, the topics you open first; new each morning at 7.') })], { cls: 'nw-brief-sec', ai: true })
       : null,
-    world.length ? section(regionName('intl'), [storyList(world, s => open(s, intl)), more(W(`國際全部 ${intl.length} 則`, `All ${intl.length} world stories`), 'intl')]) : null,
+    world.length ? section(regionName('intl'), [withMore(storyList(board ? [...world, ...oneASaga(intl.filter(s => !seen.has(s.id) && !world.includes(s)), [...leads, ...top, ...world], zhOf).slice(0, 3)] : world, s => open(s, intl)), world.length), more(W(`國際全部 ${intl.length} 則`, `All ${intl.length} world stories`), 'intl')]) : null,
     ...topics,
     section(W('我的閱讀', 'Your reading'), [readingLine(mine), missed ? missedPart(missed) : null, more(W('看各家媒體的位置', 'Where each outlet stands'), 'outlets')])
   ];
   // (Under 搜尋's field, kept in place: views/search.mjs.)
-  withSearch(box, [hero, h('div', { class: 'q-flow nw-flow' }, parts.filter(Boolean)), builtLine(state.page)]);
-  kitUI.flowColumns(box);
+  const rest = h('div', { class: board ? 'q-board nw-board' : 'q-flow nw-flow' }, board ? [] : parts.filter(Boolean));
+  withSearch(box, [hero, rest, builtLine(state.page)]);
+  if (!board) return kitUI.flowColumns(box);
+  if (front) {
+    // (The first with a picture leads, as in 台灣 and 國際.)
+    const big = leads.slice(0, 3).find(s => s.img) || leads[0];
+    const lead = h('div', { class: 'nw-region-lead q-fill' }, [leadCard(big, open, { list: leads })]);
+    const others = storyList(leads.filter(s => s !== big), s => open(s, leads));
+    kitUI.board({ phone: [lead, others], cols3: [{ span: 2, parts: [lead] }, [others]], cols2: [[lead], [others]] }, front);
+  }
+  const [five, abroad, ...others] = parts;
+  const mineSec = others.pop();
+  const every = (n, i) => others.filter((_, k) => k % n === i);
+  kitUI.board({ phone: parts.filter(Boolean), cols3: [[five, ...every(3, 0), mineSec], [abroad, ...every(3, 1)], every(3, 2)], cols2: [[five, ...every(2, 0), mineSec], [abroad, ...every(2, 1)]] }, rest);
+}
+// Rows past `n` in a list: shown only where the board has a column to even out.
+function withMore(list, n) {
+  [...list.children].slice(n).forEach(r => r.classList.add('q-extra'));
+  return list;
 }
 
 // 今天五則, the day's: the five kept since the first look after 7:00 (on
@@ -317,7 +337,10 @@ function regionBody(region, topic, stories) {
   const left = all.length - shown.length;
   // (Its first story with a picture leads, else its first, a hero either way; the rest in their order.)
   const lead = shown.slice(0, 3).find(s => s.img) || shown[0] || null;
-  const rest = shown.filter(s => s !== lead);
+  const after = shown.filter(s => s !== lead);
+  // (Wide: the four after the lead in a list beside it.)
+  const near = lead && onBoard() && after.length >= 6 ? after.slice(0, 4) : [];
+  const rest = after.slice(near.length);
   // (A topic's tab: follow it, its stories then rise through 頭條.)
   const follow = topic !== 'all' && topic !== 'video' ? h('div', { class: 'nw-topic-follow' }, [followPill(followKey('t', topic), { label: W(`追蹤${name(topic)}`, `Follow ${name(topic)}`) })]) : null;
   const list = all.length ? storyListIn(rest, all) : empty({ icon: 'list', title: W('還沒有新聞', 'No stories yet'), body: W('兩家以上在報的新聞會出現在這裡。', 'Stories two outlets or more carry show here.') });
@@ -333,13 +356,15 @@ function regionBody(region, topic, stories) {
   } }) : null;
   return h('div', { class: 'nw-region' }, [
     follow,
-    lead ? h('div', { class: 'nw-region-lead' }, [leadCard(lead, open, { list: all })]) : null,
+    lead ? besideLead(h('div', { class: 'nw-region-lead' }, [leadCard(lead, open, { list: all })]), near.length ? storyListIn(near, all) : null) : null,
     list,
     pager,
     left > 0 ? null : pastPart(region, topic),
     builtLine(state.page)
   ]);
 }
+// A region's lead with the next stories in a list beside it.
+const besideLead = (lead, list) => (list ? h('div', { class: 'nw-region-top' }, [lead, list]) : lead);
 // A region's row of topic tabs, kept: a tap moves its mark, the row stays
 // where it was scrolled (drawn anew only when the topics themselves change).
 const chipRows = {};

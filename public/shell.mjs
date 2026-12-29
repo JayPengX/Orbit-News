@@ -4,13 +4,18 @@
 import { lang, W } from '#kit/lang.mjs';
 import * as fmt from '#kit/format.mjs';
 import * as orbitKit from '#kit/orbit.mjs';
-import { h, logoTile } from '#kit/ui.mjs';
+import * as kitUI from '#kit/ui.mjs';
 import { outletOf, outletIcon, sideName, sideWord } from '#kit/news-outlets.mjs';
 import * as kitNews from '#kit/news-outlets.mjs';
 import { emptyLog, readState, following } from './lib/reading.mjs';
 import { agoOf, agoShort, isLive } from './lib/stories.mjs';
 
+const { h, logoTile } = kitUI;
 export { lang, W };
+// A tablet or a computer: the page on the kit's board, each section where the
+// tab puts it (never a phone, either way up). Beside an open story the page is
+// a phone's width and the board one column: the same lists, none a carousel.
+export const onBoard = () => Boolean(kitUI.board && orbitKit.screenFit().float);
 export const en = lang === 'en';
 
 // The phone's own day (kit localDay).

@@ -152,6 +152,25 @@ h1, h2, h3, p { margin: 0; }
   .nw-region > .nw-list > .nw-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
+/* A tablet or a computer: the lead beside a list, as tall as each other; three rows across with the room. */
+.nw-region-top { display: grid; gap: 12px; align-items: stretch; }
+@container page (min-width: 640px) { .nw-region-top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+@container page (min-width: 1000px) {
+  .nw-region-top { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .nw-region > .nw-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nw-region > .nw-list > .nw-row:nth-child(3)::before { display: none; }
+  .nw-region > .nw-list > .nw-row:nth-child(even) { border-left: 0; }
+  .nw-region > .nw-list > .nw-row:not(:nth-child(3n + 1)) { border-left: 0.5px solid var(--q-sep); }
+  .nw-region > .nw-list > .nw-row:last-child:nth-child(odd) { grid-column: auto; }
+}
+:is(.nw-region-top, .nw-board) .nw-region-lead { display: grid; }
+:is(.nw-region-top, .nw-board) .nw-list { align-content: space-evenly; }
+/* (No picture, or none loads: its words at a front page's size, the coverage at the foot, never a small line in a tall card.) */
+:is(.nw-region-top, .nw-board) .nw-lead:not(.has-pic) .nw-lead-body { justify-content: flex-start; padding: 24px; gap: 14px; }
+:is(.nw-region-top, .nw-board) .nw-lead:not(.has-pic) .nw-lead-title { font-size: clamp(26px, 5.4cqi, 38px); line-height: 1.28; }
+:is(.nw-region-top, .nw-board) .nw-lead:not(.has-pic) .nw-lead-sum { font-size: 17px; line-height: 27px; -webkit-line-clamp: 6; }
+:is(.nw-region-top, .nw-board) .nw-lead:not(.has-pic) .nw-lead-gap { flex: 1 1 0; }
+
 /* ---- A lead story (views/parts.mjs leadCard): the page's own card, as every other, its
    picture at the top edge to edge, the headline at a title's size. The only colours are
    the picture's and the sides' (Jay 12-29: "Hate the colors"). ---- */
@@ -856,3 +875,5 @@ html[data-app] .nw-hl:active {
   .nw-story.nw-editing .nw-story-title { animation: none; opacity: .7; }
   .nw-fade-in { animation: none; }
 }
+/* (Beside the list, a short story's words from the picture's own edge, never shrunk to the middle.) */
+.nw-story-sheet.q-docked .nw-story-text { width: 100%; }
