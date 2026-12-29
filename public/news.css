@@ -78,7 +78,7 @@ h1, h2, h3, p { margin: 0; }
   background: var(--q-fill-2);
 }
 .nw-bar > i { display: block; min-width: 4px; }
-.nw-bar.big { flex: 1 1 auto; width: 100%; height: 10px; border-radius: 5px; gap: 3px; }
+.nw-bar.big { flex: 1 1 auto; width: 100%; height: 6px; border-radius: 3px; gap: 2px; }
 .nw-counts { color: var(--q-label-2); font: var(--q-t-footnote); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nw-counts b { font-weight: 600; }
 
@@ -152,9 +152,9 @@ h1, h2, h3, p { margin: 0; }
   .nw-region > .nw-list > .nw-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
-/* ---- A lead story: a hero in its topic's deep colour (views/parts.mjs
-   leadCard: the kit's .q-hero-card, its colour by heroStyle), its picture at
-   the top edge to edge, the headline at a title's size on the colour ---- */
+/* ---- A lead story (views/parts.mjs leadCard): the page's own card, as every other, its
+   picture at the top edge to edge, the headline at a title's size. The only colours are
+   the picture's and the sides' (Jay 12-29: "Hate the colors"). ---- */
 .nw-lead {
   display: grid;
   align-content: start;
@@ -162,33 +162,22 @@ h1, h2, h3, p { margin: 0; }
   width: 100%;
   height: 100%;
   padding: 0;
-}
-/* (On a deep hero, a lead story and 我的閱讀: the kit's words and wells are the
-   hero's, and each side a light step of its own, every one over 4.6:1 on the
-   deep colours (parts.mjs TOPIC_COLORS, outlets.mjs MINE_DEEP), so the bar
-   and the counts read; the sides are still never the app's violet.) */
-:is(.nw-lead, .nw-mine-card) {
-  --q-label: var(--q-hc-on);
-  --q-label-2: var(--q-hc-quiet);
-  --q-label-3: var(--q-hc-quiet);
-  --q-fill-2: var(--q-hc-well);
-  --q-accent: var(--q-hc-on);
-  --q-live: #ff9a90;
-  --nw-g: #5fd896;
-  --nw-c: #c4c4cc;
-  --nw-b: #93b4ff;
-  --nw-l: #93b8ff;
-  --nw-r: #ff9494;
+  border: 0;
+  overflow: hidden;
+  background: var(--nv-card, var(--q-grouped-2));
+  border-radius: var(--q-r-card);
+  box-shadow: var(--nv-edge, none);
+  color: var(--q-label);
+  font: inherit;
+  text-align: left;
 }
 .nw-lead-pic {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   max-height: 46vh;
-  background: var(--q-hc-well);
+  background: var(--q-fill-3);
 }
-.nw-lead .nw-marks .q-logo { box-shadow: 0 0 0 1.5px var(--q-hc-b); }
-:is(.nw-lead, .nw-mine-card) .nw-t-c { color: var(--nw-c); }
 .nw-lead-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* (One row that fills the card even with no picture, or once none loads, so
    the coverage still sits at its foot.) */
@@ -505,7 +494,7 @@ h1, h2, h3, p { margin: 0; }
 /* ---- 我的閱讀 ---- */
 .nw-mine { display: grid; gap: 8px; }
 .nw-mine p { color: var(--q-label-2); font: var(--q-t-subhead); text-wrap: pretty; }
-.nw-mine-card { display: grid; gap: 16px; }
+.nw-mine-card { display: grid; gap: 16px; padding: 16px; background: var(--nv-card, var(--q-grouped-2)); border-radius: var(--q-r-card); box-shadow: var(--nv-edge, none); }
 .nw-mine-card .nw-mine-lede { color: var(--q-label-2); font: var(--q-t-footnote); }
 .nw-mine-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .nw-mine-head b { font: 600 17px/22px var(--q-font); }
@@ -825,14 +814,11 @@ h1, h2, h3, p { margin: 0; }
 /* Orbit News in Orbit's own look (Orbit-Core DESIGN §11), linked after
    news.css on a page with <html data-look="native">. The kit's layer draws
    the cards graphite and the text tabs; here only News' own: a story row's
-   press, and 我的閱讀's card as the focus card with no big number. */
+   press. */
 
 html[data-app] .nw-row:active,
 html[data-app] .nw-hl:active {
   background: var(--q-fill-4);
-}
-html[data-app] .nw-mine-card.q-focus {
-  padding: 16px;
 }
 
 /* A stable return point when a story sheet closes over a long feed. */

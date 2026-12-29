@@ -96,9 +96,6 @@ export function outletsLine() {
   return W(`台灣 ${n('tw')} 家 · 國際 ${n('intl')} 家`, `${n('tw')} Taiwan · ${n('intl')} world outlets`);
 }
 
-// (我的閱讀's hero: the app's violet made deep, as a lead story's topic is,
-// so the sides' bar and counts read on it: news.css .nw-mine-card.)
-const MINE_DEEP = '#40385b';
 export function renderOutlets(box) {
   const tw = mine('tw');
   const intl = mine('intl');
@@ -109,7 +106,7 @@ export function renderOutlets(box) {
   const followRow = list([cell({ icon: kitUI.icons?.star || null, title: W('我的追蹤', 'Following'), sub: names.length ? names.slice(0, 6).join(W('、', ', ')) : W('人物、主題、媒體', 'People, topics, outlets'), chevron: true, onClick: openFollows })]);
   const reading = section(W('我的閱讀', 'Your reading'), [
     tw || intl
-      ? h('div', { class: 'q-focus nw-mine-card', style: kitUI.heroStyle?.(MINE_DEEP) || null }, [h('p', { class: 'nw-mine-lede', text: W('近 30 天你點開的新聞，依媒體的位置', 'What you opened in 30 days, by where each outlet stands') }), tw, intl])
+      ? h('div', { class: 'nw-mine-card' }, [h('p', { class: 'nw-mine-lede', text: W('近 30 天你點開的新聞，依媒體的位置', 'What you opened in 30 days, by where each outlet stands') }), tw, intl])
       : empty({ art: 'news-reading', icon: 'chart', title: W('還沒點開過新聞', 'Nothing opened yet'), body: W('點開任何一則標題，這裡就算出你讀的多半是哪一邊的媒體。只存在你的 Orbit Pass。', 'Open any headline and this shows which side’s outlets you mostly read. Kept only on your Orbit Pass.') }),
     followRow
   ]);
