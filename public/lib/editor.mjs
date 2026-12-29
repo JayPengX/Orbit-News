@@ -7,7 +7,7 @@
 // builds until the desk has it (its `ai`), and put on the story's sheet if it's open.
 import { workerJson } from '#kit/orbit.mjs';
 import { state } from '../shell.mjs';
-import { titleOf, zhReader } from './lines.mjs';
+import { titleOf, zhReader, lineOf, pointsOf, pointsLang } from './lines.mjs';
 
 // (Four an ask, three asks out at once: each answer back in a few seconds, the screen's top
 // first, and a fast scroll waits for one to come back.)
@@ -16,6 +16,9 @@ const ASKS_AT_ONCE = 3;
 // A row this near the screen's bottom counts as on it (asked a little ahead of the finger).
 const AHEAD = '0px 0px 400px 0px';
 const TITLES = '.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title';
+// The one line under a title (the lead's, 影音's): the editor's first point, swapped with the title
+// (Jay 12-28: a world story's title came in Chinese, its line stayed English).
+const LINES = '.nw-lead-sum, .nw-v-line';
 
 const got = new Map(); // id → { t, p } | { x: 1 }: written since the page was built
 const asking = new Set();
@@ -81,17 +84,20 @@ function land(id, e) {
   const s = storyOf(id);
   if (!s || e.x || (s.ai && !(wantsZh(s) && e.tz))) return;
   const old = titleOf(s).text;
+  const oldLine = lineOf(s);
   s.ai = noteOf(e);
   const shown = titleOf(s);
-  for (const el of nodes(`[data-story="${esc(id)}"] :is(${TITLES})`)) {
-    // (Only a headline still the outlets' own: a clip's own title, a search's marked one, stay.)
-    if (el.textContent !== old) continue;
-    el.textContent = shown.text;
-    el.setAttribute('lang', shown.lang);
+  const line = { text: lineOf(s), lang: pointsOf(s).length ? pointsLang(s) : s.region === 'intl' ? 'en' : 'zh-Hant' };
+  const swap = (el, to) => {
+    el.textContent = to.text;
+    el.setAttribute('lang', to.lang);
     el.classList.remove('nw-fade-in');
     void el.offsetWidth;
     el.classList.add('nw-fade-in');
-  }
+  };
+  // (Only a headline still the outlets' own, or the line it was: a clip's own title, a search's marked one, stay.)
+  for (const el of nodes(`[data-story="${esc(id)}"] :is(${TITLES})`)) if (el.textContent === old && old !== shown.text) swap(el, shown);
+  if (line.text) for (const el of nodes(`[data-story="${esc(id)}"] :is(${LINES})`)) if (el.textContent === oldLine && oldLine !== line.text) swap(el, line);
   onNote(s);
 }
 function pending(id, on) {

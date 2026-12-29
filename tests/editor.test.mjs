@@ -123,3 +123,26 @@ test('a world story with an English note only is asked for its Chinese, for a Ch
     globalThis.document = was;
   }
 });
+
+// Jay 12-28: "Ai translated but didn't swaps the line under the title": the lead's line swaps with it.
+test('a world story’s Chinese swaps its title and the line under it, in place', async () => {
+  const { state } = await import('../public/shell.mjs');
+  const ed = await import('../public/lib/editor.mjs');
+  const w = { ...raw, id: 'line1', region: 'intl', title: 'Lawmaker presses for the files', ai: { t: 'Lawmaker presses for the files', p: ['A lawmaker disputes the position'] } };
+  state.page = { built: 11, tw: [], intl: [w] };
+  const el = text => ({ textContent: text, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, classList: { add() {}, remove() {}, toggle() {} }, offsetWidth: 0 });
+  const title = el('Lawmaker presses for the files');
+  const line = el('A lawmaker disputes the position');
+  const was = globalThis.document;
+  try {
+    globalThis.document = { documentElement: { lang: 'zh-Hant' }, querySelectorAll: sel => (sel.includes('nw-lead-title') ? [title] : sel.includes('nw-lead-sum') ? [line] : []) };
+    ed.io.send = async ids => ({ edits: { [ids[0]]: { t: w.ai.t, p: w.ai.p, tz: '議員要求公布檔案', pz: ['議員質疑政府立場'] } } });
+    ed.ask(['line1']);
+    await new Promise(r => setTimeout(r, 10));
+    assert.equal(title.textContent, '議員要求公布檔案');
+    assert.equal(line.textContent, '議員質疑政府立場', 'the line under the title too');
+    assert.equal(line.attrs.lang, 'zh-Hant');
+  } finally {
+    globalThis.document = was;
+  }
+});
