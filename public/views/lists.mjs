@@ -377,6 +377,7 @@ function chipRow(region, tabs, topic) {
       const now = tabs.includes(state.topic[region]) ? state.topic[region] : 'all';
       if (t === now) return;
       slideNext = Math.sign(tabs.indexOf(t) - tabs.indexOf(now));
+      kitUI.usageCount?.('topic-tab', t);
       state.topic[region] = t;
       state.shown[region] = 20;
       hooks.render();

@@ -142,6 +142,9 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
   if (!story) return void past();
   // (A world story told as Taiwan's, one event: lib/stories.mjs oneEvent.)
   id = story.id;
+  kitUI.usageCount?.('topic', story.topics?.[0] || 'none');
+  kitUI.usageCount?.('region', story.region);
+  kitUI.usageCount?.('from', via || 'list');
   // (What's opened teaches 今天五則: from it, or from anywhere else.)
   state.fb?.picked?.('news', itemOf(story), Date.now(), { from: via === 'brief' ? 'list' : 'elsewhere' });
   // (One beside the list: the next one takes its place, or opens over it from inside.)

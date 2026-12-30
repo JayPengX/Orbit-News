@@ -130,6 +130,7 @@ export function renderOutlets(box) {
 export function openOutlet(id) {
   const o = outletOf(id);
   if (!o) return;
+  kitUI.usageCount?.('outlet', id);
   const places = SPORTS.has(id)
     ? [cell({ title: W('運動媒體', 'Sports outlet'), value: W('不排藍綠左右', 'On no side') })]
     : o.region === 'tw'
