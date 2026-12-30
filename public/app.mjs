@@ -132,7 +132,7 @@ let readWaiting = false;
 const readLater = () => (readWaiting = true);
 function dimOpened() {
   // (In the lists kept for another topic too: views/lists.mjs.)
-  for (const id of opened) for (const root of [document, ...keptLists()]) for (const row of root.querySelectorAll(`[data-story="${CSS.escape(id)}"]`)) row.classList.add('nw-read');
+  for (const id of opened) for (const root of [document, ...keptLists()]) for (const row of root.querySelectorAll(`[data-story="${CSS.escape(id)}"]`)) row.classList.add('is-read');
   opened.clear();
 }
 // Followed or let go (lib/reading.mjs keys): kept on the Pass like the reading,

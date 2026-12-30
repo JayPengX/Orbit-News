@@ -92,8 +92,8 @@ h1, h2, h3, p { margin: 0; }
 .nw-new-tag { display: inline-flex; align-items: center; gap: 5px; color: var(--q-accent); font-weight: 600; margin-inline-end: 6px; }
 .nw-new-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 /* A story read already: its headline quieter, its picture a little faded. */
-.nw-read :is(.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title) { color: var(--q-label-2, var(--q-text-2)); font-weight: 500; }
-.nw-read :is(.nw-thumb, .nw-card-pic) img { opacity: 0.6; }
+.is-read :is(.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title) { color: var(--q-label-2, var(--q-text-2)); font-weight: 500; }
+.is-read :is(.nw-thumb, .nw-card-pic) img { opacity: 0.6; }
 /* A story's coverage: the outlets' marks overlapping, how many, the bar. */
 .nw-cover { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .nw-marks { display: inline-flex; flex: none; }
@@ -209,6 +209,8 @@ h1, h2, h3, p { margin: 0; }
 .nw-lead-bar { display: grid; gap: 6px; margin-top: 2px; }
 .nw-credit { color: var(--q-label-3, var(--q-label-2)); font: var(--q-t-caption); }
 .nw-region-lead, .nw-hero-slide { container: nw-lead / inline-size; }
+/* (One column beside an open story: the lead, then its list a gap under it.) */
+.q-board:not(.q-board-laid) > .nw-region-lead + * { margin-top: 14px; }
 /* Wide enough (its own column's width, not the screen's): the picture beside
    the words, never half the screen. */
 /* A narrow phone: the lead a step smaller, so a screen holds more than it. */
@@ -843,7 +845,7 @@ html[data-app] .nw-hl:active {
 /* A stable return point when a story sheet closes over a long feed. */
 .nw-story-text { overflow-wrap: anywhere; line-height: 1.65; text-wrap: pretty; }
 .nw-story-sheet .nw-story-text { max-inline-size: 68ch; }
-.nw-read:focus-visible, .nw-story:focus-visible { outline: 2px solid var(--q-accent); outline-offset: -2px; }
+.is-read:focus-visible, .nw-story:focus-visible { outline: 2px solid var(--q-accent); outline-offset: -2px; }
 
 /* Keep a failed refresh and its retry action together across a wider feed. */
 @media (min-width: 760px) {

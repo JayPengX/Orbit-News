@@ -129,7 +129,7 @@ const kickerOf = (story, about, lead = null) => {
 // How long ago, unless 快訊 or 新進展 already says it's now (the kicker one line at 320).
 const whenShown = story => !isLive(story, state.page?.built) && readMark(story) !== 'new';
 // A row or card read already (dimmed; Jay 11-13: "record what the user read"); one with news since isn't.
-const readCls = story => (readMark(story) === 'read' ? ' nw-read' : '');
+const readCls = story => (readMark(story) === 'read' ? ' is-read' : '');
 // What of theirs a story is about (追蹤 黃仁勳, 持股 台積電), on any list it's in (state.followed, lib/follows.mjs).
 const followedWhy = story => state.followed?.get?.(story.id)?.why || null;
 
