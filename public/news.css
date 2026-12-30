@@ -234,6 +234,8 @@ h1, h2, h3, p { margin: 0; }
 /* A phone on its side is short: a lead story half the screen at most, its
    headline and coverage only (DESIGN §10). */
 :root.q-side :is(.nw-region-top, .nw-board) .nw-lead.nw-lead { max-height: calc(100dvh - 78px); }
+/* (The list beside it runs longer: the lead stays beside it, no empty patch under it.) */
+:root.q-side .nw-region-lead.nw-region-lead { flex: none; position: sticky; top: calc(var(--q-top, 0px) + 10px); align-self: start; width: 100%; }
 :root.q-side :is(.nw-region-top, .nw-board) .nw-lead.nw-lead:not(.has-pic) .nw-lead-sum { display: -webkit-box; font-size: 15px; line-height: 23px; -webkit-line-clamp: 4; }
 :root.q-side :is(.nw-region-top, .nw-board) .nw-lead:not(.has-pic) .nw-lead-body { gap: 10px; padding: 14px 16px; }
 :root.q-side :is(.nw-region-top, .nw-board) .nw-lead:not(.has-pic) .nw-lead-title { font-size: 21px; line-height: 28px; -webkit-line-clamp: 5; }
