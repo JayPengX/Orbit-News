@@ -22,13 +22,13 @@ import { cleanPage, hasStories } from './lib/stories.mjs';
 import { decodeLog, encodeLog, mergeLogs, trimLog, addRead, markRead, markDeep, setFollow } from './lib/reading.mjs';
 import { renderTop, renderRegion, keptLists, topLine, regionLine } from './views/lists.mjs';
 import { renderOutlets, outletsLine } from './views/outlets.mjs';
-import { openStory, noteCame } from './views/story.mjs';
+import { openStory, noteCame, noteSaid } from './views/story.mjs';
 import { stopVideo, videoPlaying } from './views/video.mjs';
 import { searchFor } from './views/search.mjs';
 import { testPage, testFlags } from './lib/testing.mjs';
 import { withNotes, watch as watchNotes, onEdited } from './lib/editor.mjs';
-// (A note come while its story's sheet is open: put in there too.)
-onEdited(noteCame);
+// (A story being written, and its note come, while its sheet is open: said and put in there too.)
+onEdited(noteCame, noteSaid);
 
 document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
 const $ = id => document.getElementById(id);
@@ -227,8 +227,8 @@ function render({ ifChanged = false } = {}) {
   box.dataset.drawn = String(stamp);
   readWaiting = false;
   VIEWS[state.tab](box);
-  // (The editor asked for the rows on screen that have no note yet, as they come near.)
-  watchNotes(box);
+  // (The editor asked for the headlines on the screen that have no note yet: lib/editor.mjs.)
+  watchNotes();
   // Every tab opens on its title and a line of facts, 頭條's over its search
   // (the title stays put as a swipe moves the list under it).
   const title = kitUI.navTitle(TITLES[state.tab], { line: state.page ? LINES[state.tab]() : '' });

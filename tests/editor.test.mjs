@@ -33,50 +33,93 @@ test('搜尋 finds a story by the editor’s words', () => {
   assert.deepEqual(findStories([page], '跑票', ctx).map(f => f.story.id), ['a']);
 });
 
-// 12-28, Jay: "一個月125有點貴 … 我其實不常上去": the editor writes only what's read
-// (Orbit-Core builders/news-edit.js editOnOpen): the rows on screen with no note asked,
-// eight an ask, the top first, each once; what comes put on the story and kept for the
-// page's next builds until the desk has it.
-test('the editor is asked for the stories on screen that have no note, and its notes kept on the page', async () => {
+// 12-28, Jay: "一個月125有點貴 … 我其實不常上去": the editor writes only what's read. 12-31, Jay:
+// "sometimes it doesn't do the news I am looking at first, and it's drawing too much unrelated ones":
+// what's in front of the reader is looked up each time there's room to ask, one story an ask.
+const wait = (ms = 5) => new Promise(r => setTimeout(r, ms));
+// A page of stories `ids`, the asks held until answered: { sent, answer(id, res), seen, open }.
+async function desk(ids, more = {}) {
   const { state } = await import('../public/shell.mjs');
   const ed = await import('../public/lib/editor.mjs');
-  const story = (id, ai) => ({ ...raw, id, title: `標題${id}`, ...(ai ? { ai } : {}) });
-  state.page = { built: 1, tw: [story('a'), story('b', { t: '已有', p: ['x'] }), ...Array.from({ length: 10 }, (_, i) => story(`c${i}`)), story('j')], intl: [] };
-  const sent = [];
-  const came = [];
-  ed.onEdited(s => came.push(s.id));
-  ed.io.send = async ids => (sent.push(ids), { edits: Object.fromEntries(ids.map(id => [id, id === 'j' ? { x: 1 } : { t: `新${id}`, p: ['點'] }])) });
-  ed.ask(['a', 'b', 'nope', ...Array.from({ length: 10 }, (_, i) => `c${i}`), 'j']);
-  await new Promise(r => setTimeout(r, 10));
-  assert.deepEqual(sent[0], ['a', 'c0', 'c1', 'c2'], 'the top four first; b has its note, nope is no story');
-  assert.deepEqual(sent.flat(), ['a', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'j']);
-  assert.ok(sent.every(ids => ids.length <= ed.ASK_MOST));
-  assert.deepEqual(state.page.tw[0].ai, { t: '新a', p: ['點'] }, 'put on the story at once');
-  assert.ok(came.includes('a') && !came.includes('j'));
-  // Asked again: nothing (each once).
-  const asks = sent.length;
-  ed.ask(['a', 'c0']);
-  await new Promise(r => setTimeout(r, 10));
-  assert.equal(sent.length, asks);
-  // The next build, before the desk has the notes: they're put on it, junk left off.
-  const next = ed.withNotes({ built: 2, tw: [story('a'), story('j'), story('c9', { t: '桌上的', p: [] })], intl: [] });
-  assert.deepEqual(next.tw.map(s => s.ai?.t), ['新a', '桌上的'], 'the desk’s own note wins; j is junk');
+  const me = { ed, state, sent: [], seen: [...ids], open: null, held: new Map() };
+  state.page = { built: 1, tw: ids.map(id => ({ ...raw, id, title: `標題${id}`, ...more[id] })), intl: [] };
+  ed.io.seen = () => me.seen;
+  ed.io.open = () => me.open;
+  ed.io.send = id => (me.sent.push(id), new Promise(r => me.held.set(id, r)));
+  me.answer = async (id, res = { edits: { [id]: { t: `新${id}`, p: ['點'] } } }) => (me.held.get(id)(res), me.held.delete(id), wait());
+  me.done = async () => { me.seen = []; me.open = null; while (me.held.size) for (const id of [...me.held.keys()]) await me.answer(id); };
+  return me;
+}
+
+test('the headlines on the screen, one an ask and two at once; one scrolled past is never asked for', async () => {
+  const d = await desk(['a1', 'a2', 'a3', 'a4', 'a5', 'a6'], { a2: { ai: { t: '已有', p: ['x'] } } });
+  d.ed.next();
+  assert.deepEqual(d.sent, ['a1', 'a3'], 'the top first; a2 has its note');
+  d.ed.next();
+  assert.equal(d.sent.length, 2, 'no more until one is back');
+  // (Scrolled on: a4 and a5 left the screen before their turn.)
+  d.seen = ['a6'];
+  await d.answer('a1');
+  assert.deepEqual(d.sent, ['a1', 'a3', 'a6']);
+  assert.deepEqual(d.state.page.tw[0].ai, { t: '新a1', p: ['點'] }, 'put on the story as soon as it’s back, a3 still being written');
+  await d.done();
+  assert.ok(!d.sent.includes('a4') && !d.sent.includes('a5'));
+  // The next build, before the desk has the notes: they're put on it.
+  const next = d.ed.withNotes({ built: 2, tw: [{ ...raw, id: 'a1' }, { ...raw, id: 'a3', ai: { t: '桌上的', p: [] } }], intl: [] });
+  assert.deepEqual(next.tw.map(s => s.ai?.t), ['新a1', '桌上的'], 'the desk’s own note wins');
+});
+
+test('the story opened is written at once, ahead of every row, however many are out', async () => {
+  const d = await desk(['b1', 'b2', 'b3', 'b4']);
+  d.ed.next();
+  assert.deepEqual(d.sent, ['b1', 'b2']);
+  d.open = 'b4';
+  d.seen = [];
+  d.ed.next();
+  assert.deepEqual(d.sent, ['b1', 'b2', 'b4']);
+  await d.done();
+});
+
+test('it says a story is being written, and that it failed; 再試 asks again; junk and one off the front say nothing', async () => {
+  const d = await desk(['c1', 'c2', 'c3']);
+  const said = [];
+  d.ed.onEdited(() => {}, (id, now) => said.push(`${id}:${now}`));
+  d.seen = [];
+  d.open = 'c1';
+  d.ed.next();
+  assert.equal(d.ed.stateOf('c1'), '', 'an answer kept already comes with nothing said first');
+  await wait(300);
+  assert.equal(d.ed.stateOf('c1'), 'writing');
+  await d.answer('c1', null);
+  assert.equal(d.ed.stateOf('c1'), 'failed');
+  assert.deepEqual(said, ['c1:writing', 'c1:failed']);
+  d.ed.next();
+  assert.equal(d.sent.length, 1, 'not asked over and over by itself');
+  d.ed.again('c1');
+  assert.deepEqual(d.sent, ['c1', 'c1']);
+  await d.answer('c1');
+  assert.equal(d.ed.stateOf('c1'), '');
+  d.open = 'c2';
+  d.ed.next();
+  await d.answer('c2', { edits: { c2: { x: 1 } } });
+  d.open = 'c3';
+  d.ed.next();
+  await d.answer('c3', { edits: {}, missing: ['c3'] });
+  assert.deepEqual([d.ed.stateOf('c2'), d.ed.stateOf('c3')], ['', '']);
+  d.ed.next();
+  assert.equal(d.sent.length, 4);
+  d.ed.onEdited(() => {});
 });
 
 test('a showcase demo or the 測試工具 asks the Worker nothing', async () => {
-  const ed = await import('../public/lib/editor.mjs');
-  const { state } = await import('../public/shell.mjs');
-  state.page = { built: 3, tw: [{ ...raw, id: 'demo1' }], intl: [] };
-  const sent = [];
-  ed.io.send = async ids => (sent.push(ids), {});
+  const d = await desk(['demo1']);
   globalThis.__DEMO = true;
-  ed.ask(['demo1']);
+  d.ed.next();
   delete globalThis.__DEMO;
   globalThis.ORBIT_TEST = { flags: { newsEmpty: true } };
-  ed.ask(['demo1']);
+  d.ed.next();
   delete globalThis.ORBIT_TEST;
-  await new Promise(r => setTimeout(r, 10));
-  assert.equal(sent.length, 0);
+  assert.equal(d.sent.length, 0);
 });
 
 // 12-28, Jay "改成中文": a world story read in Chinese shows the editor's Chinese title and points;
@@ -102,23 +145,20 @@ test('a world story in Chinese for a Chinese reader, in English for an English o
 });
 
 test('a world story with an English note only is asked for its Chinese, for a Chinese reader only', async () => {
-  const { state } = await import('../public/shell.mjs');
-  const ed = await import('../public/lib/editor.mjs');
+  const d = await desk([]);
   const w = id => ({ ...raw, id, region: 'intl', title: `T${id}`, ai: { t: `E${id}`, p: ['e'] } });
-  state.page = { built: 9, tw: [], intl: [w('zh1'), w('en1')] };
-  const sent = [];
-  ed.io.send = async ids => (sent.push(ids), { edits: Object.fromEntries(ids.map(id => [id, { t: `E${id}`, p: ['e'], tz: `中${id}`, pz: ['中'] }])) });
+  d.state.page = { built: 9, tw: [], intl: [w('zh1')] };
+  d.seen = ['zh1'];
   const was = globalThis.document;
   try {
     globalThis.document = { documentElement: { lang: 'en' }, querySelectorAll: () => [] };
-    ed.ask(['en1']);
-    await new Promise(r => setTimeout(r, 10));
-    assert.equal(sent.length, 0, 'an English reader has the English');
+    d.ed.next();
+    assert.equal(d.sent.length, 0, 'an English reader has the English');
     globalThis.document = { documentElement: { lang: 'zh-Hant' }, querySelectorAll: () => [] };
-    ed.ask(['zh1']);
-    await new Promise(r => setTimeout(r, 10));
-    assert.deepEqual(sent, [['zh1']]);
-    assert.equal(titleOf(state.page.intl[0]).text, '中zh1');
+    d.ed.next();
+    assert.deepEqual(d.sent, ['zh1']);
+    await d.answer('zh1', { edits: { zh1: { t: 'Ezh1', p: ['e'], tz: '中zh1', pz: ['中'] } } });
+    assert.equal(titleOf(d.state.page.intl[0]).text, '中zh1');
   } finally {
     globalThis.document = was;
   }
@@ -136,8 +176,9 @@ test('a world story’s Chinese swaps its title and the line under it, in place'
   const was = globalThis.document;
   try {
     globalThis.document = { documentElement: { lang: 'zh-Hant' }, querySelectorAll: sel => (sel.includes('nw-lead-title') ? [title] : sel.includes('nw-lead-sum') ? [line] : []) };
-    ed.io.send = async ids => ({ edits: { [ids[0]]: { t: w.ai.t, p: w.ai.p, tz: '議員要求公布檔案', pz: ['議員質疑政府立場'] } } });
-    ed.ask(['line1']);
+    ed.io.open = () => 'line1';
+    ed.io.send = async id => ({ edits: { [id]: { t: w.ai.t, p: w.ai.p, tz: '議員要求公布檔案', pz: ['議員質疑政府立場'] } } });
+    ed.next();
     await new Promise(r => setTimeout(r, 10));
     assert.equal(title.textContent, '議員要求公布檔案');
     assert.equal(line.textContent, '議員質疑政府立場', 'the line under the title too');
@@ -145,4 +186,15 @@ test('a world story’s Chinese swaps its title and the line under it, in place'
   } finally {
     globalThis.document = was;
   }
+});
+
+// Nothing written for now (not signed in, paused, the day's ceiling): nothing said, no more asks for a while.
+test('the proxy says it writes nothing for now: the phone stops asking, and no story is called failed', async () => {
+  const d = await desk(['z1', 'z2', 'z3']);
+  d.ed.next();
+  await d.answer('z1', { edits: {}, off: true });
+  assert.equal(d.ed.stateOf('z1'), '');
+  await d.answer('z2', { edits: {}, off: true });
+  d.ed.next();
+  assert.deepEqual(d.sent, ['z1', 'z2']);
 });

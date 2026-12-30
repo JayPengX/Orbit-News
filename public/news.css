@@ -884,17 +884,34 @@ html[data-app] .nw-hl:active {
   .nw-unavailable .q-btn { grid-area: 1 / 3 / 3 / 4; margin: 0; }
 }
 
-/* The editor's headline on its way (lib/editor.mjs): the outlets' own pulses faintly; the
-   editor's fades in over it in place, nothing moved. */
-.nw-editing :is(.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title),
-.nw-story.nw-editing .nw-story-title { animation: nw-editing 1.6s ease-in-out infinite; }
-@keyframes nw-editing { 50% { opacity: .55; } }
+/* ---- A story the editor is writing (lib/editor.mjs; Jay 12-31: "the skeleton of knowing whether
+   it's drawing is bad"): a light running over its headline, still the outlets' own and readable,
+   and 「AI 整理中」 before its topic. The editor's fades in over it. ---- */
+.nw-editing :is(.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title, .nw-v-title),
+.nw-story.nw-editing .nw-story-title {
+  background: linear-gradient(100deg, var(--q-label) 38%, var(--q-label-3) 50%, var(--q-label) 62%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: q-shimmer 1.5s linear infinite;
+}
+.nw-writing-tag { display: inline-flex; align-items: center; gap: 4px; margin-inline-end: 8px; color: var(--q-label); font-weight: 600; vertical-align: top; }
+.nw-writing-tag .q-ai-mark { width: 14px; height: 14px; animation: q-ai-breathe 1.4s ease-in-out infinite; }
+/* In the sheet: the points' own place, said in words over their lines. */
+.nw-writing { max-width: 40em; }
+.nw-writing .q-ai-think { padding: 0; font: 500 15px/20px var(--q-font); color: var(--q-label); }
+.nw-writing-lines { display: grid; gap: 12px; padding: 12px 0 4px; }
+.nw-writing-lines .q-skel { height: 14px; border-radius: 7px; }
+.nw-writing-lines .q-skel:nth-child(1) { width: 94%; }
+.nw-writing-lines .q-skel:nth-child(2) { width: 82%; }
+.nw-writing-lines .q-skel:nth-child(3) { width: 60%; }
+.nw-writing-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; color: var(--q-label-2); font: var(--q-t-subhead); }
 .nw-fade-in { animation: nw-fade-in .45s ease-out; }
 @keyframes nw-fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .nw-editing :is(.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title),
-  .nw-story.nw-editing .nw-story-title { animation: none; opacity: .7; }
-  .nw-fade-in { animation: none; }
+  .nw-editing :is(.nw-row-title, .nw-card-title, .nw-lead-title, .nw-brief-title, .nw-v-title),
+  .nw-story.nw-editing .nw-story-title { animation: none; background: none; color: var(--q-label-2); }
+  .nw-writing-tag .q-ai-mark, .nw-fade-in { animation: none; }
 }
 /* (Beside the list, a short story's words from the picture's own edge, never shrunk to the middle.) */
 .nw-story-sheet.q-docked .nw-story-text { width: 100%; }

@@ -16,8 +16,8 @@ import { sized } from '../lib/pics.mjs';
 import { bar, marks, clipCard, playMark, shownTitle, shownSum, said, storyList, followedFirst, followsOutlet, followMark, titleSpan } from './parts.mjs';
 import { itemOf } from '../lib/brief.mjs';
 import { pointsOf, pointsLang, titleOf } from '../lib/lines.mjs';
-import { ask as askNote } from '../lib/editor.mjs';
-import { aiNote } from '#kit/ai.mjs';
+import { next as writeNext, again as writeAgain, stateOf } from '../lib/editor.mjs';
+import * as kitAi from '#kit/ai.mjs';
 
 // A YouTube clip in YouTube's own player (its privacy-enhanced address:
 // no cookie until it plays); counted for 我的閱讀 as its outlet's. Should
@@ -97,7 +97,7 @@ const pointsList = story => {
   const lang = pointsLang(story);
   return h('div', { class: 'nw-points' }, [
     h('ul', { lang }, points.map(p => h('li', { text: p }))),
-    aiNote(W('Orbit AI 依各家標題整理', 'Orbit AI, from the outlets’ headlines'))
+    kitAi.aiNote(W('Orbit AI 依各家標題整理', 'Orbit AI, from the outlets’ headlines'))
   ]);
 };
 
@@ -109,12 +109,33 @@ const sumSaid = story => {
 
 let shown = null;
 const docked = s => Boolean(s?.el?.classList.contains('q-docked'));
+// Where the points will be, while the editor writes them (lib/editor.mjs stateOf; Jay 12-31: "the
+// skeleton of knowing whether it's drawing is bad"): said in words, with their lines' own shape
+// under it, over the outlet's summary, which stays to read; failed, a way to ask again.
+function pointsWait(id) {
+  const now = stateOf(id);
+  if (now === 'writing')
+    return h('div', { class: 'nw-writing', role: 'status' }, [kitAi.aiThinking(W('Orbit AI 正在整理重點', 'Orbit AI is writing the key points')), h('div', { class: 'nw-writing-lines', 'aria-hidden': 'true' }, [0, 1, 2].map(() => h('i', { class: 'q-skel' })))]);
+  if (now === 'failed') return h('p', { class: 'nw-writing nw-writing-failed', role: 'status' }, [h('span', { text: W('重點這次沒整理出來。', 'The key points didn’t come through.') }), h('button', { type: 'button', class: 'q-btn small', onclick: () => writeAgain(id), text: W('再試一次', 'Try again') })]);
+  return null;
+}
+const sheetOf = id => document.querySelector(`dialog.q-sheet[open] .nw-story[data-sheet-story="${CSS.escape(id)}"]`);
+// A story being written, failed or neither: said in its open sheet.
+export function noteSaid(id) {
+  const body = sheetOf(id);
+  if (!body) return;
+  body.classList.toggle('nw-editing', stateOf(id) === 'writing');
+  body.querySelector('.nw-writing')?.remove();
+  const wait = pointsWait(id);
+  if (wait) body.querySelector('.nw-story-title')?.after(wait);
+}
 // The editor's note come while the story's sheet is open (lib/editor.mjs): its headline and
 // points faded in over the outlets' own, in place.
 export function noteCame(story) {
-  const body = document.querySelector(`dialog.q-sheet[open] .nw-story[data-sheet-story="${CSS.escape(story.id)}"]`);
+  const body = sheetOf(story.id);
   if (!body || !story.ai) return;
   body.classList.remove('nw-editing');
+  body.querySelector('.nw-writing')?.remove();
   const fade = el => (el.classList.remove('nw-fade-in'), void el.offsetWidth, el.classList.add('nw-fade-in'));
   const title = body.querySelector('.nw-story-title');
   const shown = titleOf(story);
@@ -191,9 +212,10 @@ export function openStory(id, { clip = '', list = null, via = '', start = 0, goe
     // (Read: its row quieter once the sheet closes; big news since, 新進展.)
     hooks.opened(s);
     body.replaceChildren(...storyParts(s, opts));
-    // (No note yet: the editor asked, its headline and points put in when they come, noteCame.)
+    // (No note yet: written at once, ahead of the list's, its headline and points put in when they come, noteCame.)
     body.dataset.sheetStory = s.id;
-    askNote([s.id]);
+    noteSaid(s.id);
+    writeNext();
     sh.el.setAttribute('aria-label', shownTitle(s).text);
     foot?.paint(i);
     requestAnimationFrame(measure);
