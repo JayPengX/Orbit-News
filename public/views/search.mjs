@@ -131,7 +131,7 @@ function make() {
   field.input.addEventListener('focus', drawRecent);
   field.input.addEventListener('blur', () => setTimeout(drawRecent, 150));
   recent = h('div', { class: 'nw-recent', hidden: true });
-  head = h('div', { class: 'nw-search' }, [field, recent]);
+  head = h('div', { class: 'nw-search q-slim-rest' }, [field, recent]);
   results = h('section', { class: 'nw-results', 'aria-live': 'polite', hidden: true });
 }
 

@@ -44,6 +44,10 @@ h1, h2, h3, p { margin: 0; }
 .page { padding: 0 var(--q-margin) calc(96px + var(--q-nav)) var(--q-margin); container: page / inline-size; }
 .tab-panel { display: grid; gap: 14px; padding-top: 8px; }
 .tab-panel > .q-nav-title { margin-bottom: -6px; }
+/* A phone on its side: the title's row is the kit's slim one (.q-slim), so the panel is no grid; the parts keep their gap. */
+:root.q-side .tab-panel:not([hidden]) { display: block; }
+:root.q-side .tab-panel > :not(.q-nav-title, .q-slim, .q-slim-rest) + * { margin-top: 14px; }
+:root.q-side .tab-panel > .q-nav-title:not(.q-slim) { margin-bottom: 0; }
 .tab-panel .q-section { display: grid; gap: 8px; margin: 10px 0 0; }
 .tab-panel .q-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .q-section-head h2 { font: 600 20px/25px var(--q-font); }
@@ -155,6 +159,8 @@ h1, h2, h3, p { margin: 0; }
 /* A tablet or a computer: the lead beside a list, as tall as each other; three rows across with the room. */
 .nw-region-top { display: grid; gap: 12px; align-items: stretch; }
 @container page (min-width: 640px) { .nw-region-top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+/* A phone on its side: the lead left, the next stories right, on every iPhone; its headline whole. */
+:root.q-side .nw-region-top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @container page (min-width: 1000px) {
   .nw-region-top { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
   .nw-region > .nw-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -227,6 +233,10 @@ h1, h2, h3, p { margin: 0; }
 
 /* A phone on its side is short: a lead story half the screen at most, its
    headline and coverage only (DESIGN §10). */
+:root.q-side :is(.nw-region-top, .nw-board) .nw-lead.nw-lead { max-height: calc(100dvh - 78px); }
+:root.q-side :is(.nw-region-top, .nw-board) .nw-lead.nw-lead:not(.has-pic) .nw-lead-sum { display: -webkit-box; font-size: 15px; line-height: 23px; -webkit-line-clamp: 4; }
+:root.q-side :is(.nw-region-top, .nw-board) .nw-lead:not(.has-pic) .nw-lead-body { gap: 10px; padding: 14px 16px; }
+:root.q-side :is(.nw-region-top, .nw-board) .nw-lead:not(.has-pic) .nw-lead-title { font-size: 21px; line-height: 28px; -webkit-line-clamp: 5; }
 @media (max-height: 500px) {
   .nw-lead { max-height: 50vh; }
   .nw-lead-pic { min-height: 0 !important; max-height: 50vh; }
@@ -606,6 +616,13 @@ h1, h2, h3, p { margin: 0; }
   .nw-foot-bar { width: min(100%, 640px); }
   .nw-foot-t { display: block; }
 }
+/* (A phone on its side: the way to the next one in the sheet's head beside ✕, nothing over the story.) */
+:root.q-side .nw-story-sheet > .q-sheet-foot.nw-story-foot { order: -1; position: sticky; inset: 0 auto auto 0; z-index: 3; justify-content: flex-end; height: 0; margin: 0 calc(-1 * var(--q-margin)); padding: 0 58px 0 0; }
+:root.q-side .nw-story-foot > .nw-foot-bar { width: auto; height: 36px; margin-top: 12px; padding: 0; grid-template-columns: auto auto auto; background: var(--q-fill-3); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:root.q-side .nw-foot-go { min-height: 36px; padding: 0 12px; }
+:root.q-side .nw-foot-go b { font-size: 15px; line-height: 20px; }
+:root.q-side .nw-foot-t { display: none; }
+:root.q-side .nw-story-sheet > .q-sheet-head > h2 { grid-column: 1 / 3; padding-inline-start: 8px; text-align: start; }
 /* (The story clear of the capsule at its end.) */
 .nw-story-sheet .nw-story { padding-bottom: 8px; }
 /* A part's own heading on the sheet: 各邊怎麼下標, 每天的報導. */
@@ -661,7 +678,7 @@ h1, h2, h3, p { margin: 0; }
   .nw-hl:hover { background: var(--q-fill-4); }
 }
 /* A wide sheet: the picture beside the headline, not a screen of its own. */
-@container q-sheet (min-width: 640px) {
+@container q-sheet (min-width: 600px) {
   .nw-story-head { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: start; }
   .nw-story-pic { max-width: none; }
 }

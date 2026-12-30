@@ -438,13 +438,13 @@ function tabsOf(region) {
 }
 // A row of text tabs, the chosen one marked (it stays as the list slides).
 const textTabs = (tabs, on, name, pick) =>
-  h('div', { class: 'q-chips q-texttabs nw-topics q-day-still', role: 'tablist' }, tabs.map(t => h('button', { type: 'button', class: `q-chip${on === t ? ' on' : ''}`, role: 'tab', 'aria-selected': String(on === t), 'data-tab': t, onclick: pick(t), text: name(t) })));
+  h('div', { class: 'q-chips q-texttabs nw-topics q-day-still q-slim-rest', role: 'tablist' }, tabs.map(t => h('button', { type: 'button', class: `q-chip${on === t ? ' on' : ''}`, role: 'tab', 'aria-selected': String(on === t), 'data-tab': t, onclick: pick(t), text: name(t) })));
 // The chosen tab in view, as a swipe moves it past the row's edge.
 function showTab(chips) {
   if (!chips) return;
   requestAnimationFrame(() => {
     const on = chips.querySelector('.on');
-    if (on && chips.scrollWidth > chips.clientWidth) chips.scrollTo({ left: Math.max(0, on.offsetLeft - chips.clientWidth / 2 + on.offsetWidth / 2), behavior: 'smooth' });
+    if (on && chips.scrollWidth > chips.clientWidth) chips.scrollTo({ left: Math.max(0, chips.scrollLeft + on.getBoundingClientRect().left - chips.getBoundingClientRect().left - (chips.clientWidth - on.offsetWidth) / 2), behavior: 'smooth' });
   });
 }
 // A swipe across 台灣 or 國際 goes to the tab beside (the kit's

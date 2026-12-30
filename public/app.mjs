@@ -232,7 +232,7 @@ function render({ ifChanged = false } = {}) {
   // Every tab opens on its title and a line of facts, 頭條's over its search
   // (the title stays put as a swipe moves the list under it).
   const title = kitUI.navTitle(TITLES[state.tab], { line: state.page ? LINES[state.tab]() : '' });
-  title.classList.add('q-day-still');
+  title.classList.add('q-day-still', 'q-slim');
   box.prepend(title);
 }
 const tabNav = tabBar({
@@ -336,7 +336,7 @@ window.addEventListener('hashchange', () => state.loaded && openFromHash());
 // A turn of the phone or a window resized: the page laid out again.
 let fitNow = '';
 orbitKit.onScreen(fit => {
-  const key = `${fit.w3}${fit.wide}${globalThis.innerHeight > 600}`;
+  const key = `${fit.w3}${fit.wide}${fit.side}`;
   if (key === fitNow) return;
   fitNow = key;
   stamp++;

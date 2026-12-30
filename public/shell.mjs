@@ -15,7 +15,7 @@ export { lang, W };
 // A tablet or a computer: the page on the kit's board, each section where the
 // tab puts it (never a phone, either way up). Beside an open story the page is
 // a phone's width and the board one column: the same lists, none a carousel.
-export const onBoard = () => Boolean(kitUI.board && orbitKit.screenFit().float);
+export const onBoard = () => Boolean(kitUI.board && (orbitKit.screenFit().float || orbitKit.screenFit().side));
 export const en = lang === 'en';
 
 // The phone's own day (kit localDay).
