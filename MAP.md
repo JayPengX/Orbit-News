@@ -119,6 +119,7 @@ Jay's, dated (Taiwan day; 11-10's by the hour), newest wins; the family's are in
 
 | File | What |
 | --- | --- |
+| `../ask.mjs` | What an AI app is told (Orbit-Core `mcp/news.js` asks it by name), deployed as `orbit-ask-news` (`deploy/ask-worker.mjs`); keeps nothing asked, runs no AI. A new feature gets its answer there too |
 | `app.mjs`, `shell.mjs` | Start, reading the page (and the past when asked), the Pass sync, tabs and the address (`#tw`, `#s=<story id>`, `#q=<words>`); state, outlets' names and marks, `outletLink`, `openOut` (the kit's `openLink`) |
 | `lib/stories.mjs` | The page as read (`cleanPage`), a story's bar, headlines by side, 官媒, topics, clips |
 | `brief.mjs` | 今天五則 (code only, kit `feedback.mjs` as `news`) |
